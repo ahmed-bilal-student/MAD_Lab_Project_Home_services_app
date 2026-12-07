@@ -1,0 +1,1836 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GharFix — Unified Home Services App UI Design</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap');
+
+    :root {
+      --page: #eef2f6;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --primary: #2563EB;
+      --primary-soft: #EFF6FF;
+      --accent: #F97316;
+      --accent-soft: #FFF7ED;
+      --plumber-bg: #DBEAFE;
+      --plumber-text: #1D4ED8;
+      --elec-bg: #FFEDD5;
+      --elec-text: #C2410C;
+      --success-bg: #DCFCE7;
+      --success-text: #15803D;
+      --ink: #1E293B;
+      --muted: #64748B;
+      --radius: 18px;
+      --shadow: 0 18px 50px rgba(30, 41, 59, .10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    h1, h2, h3, .brand, .primary-button, .secondary-button, .section-heading {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    .review-header {
+      max-width: 1120px;
+      margin: 38px auto 26px;
+      padding: 0 20px;
+    }
+
+    .review-header span {
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .review-header h1 {
+      margin: 8px 0;
+      font-size: clamp(26px, 4vw, 40px);
+      letter-spacing: -.04em;
+    }
+
+    .review-header p {
+      max-width: 780px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .section-divider {
+      max-width: 752px;
+      margin: 16px auto 18px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-divider h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -.02em;
+      color: var(--ink);
+    }
+
+    .section-divider span {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .screen-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 360px);
+      justify-content: center;
+      gap: 32px;
+      padding: 0 20px 36px;
+    }
+
+    .screen-grid > section { min-width: 0; }
+
+    .screen-label {
+      display: flex;
+      justify-content: space-between;
+      margin: 0 4px 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .screen-label strong { color: var(--ink); font-weight: 600; }
+
+    .phone {
+      position: relative;
+      width: min(360px, 100%);
+      height: 780px;
+      margin-inline: auto;
+      overflow: hidden;
+      background: var(--bg);
+      border: 8px solid #1E293B;
+      border-radius: 36px;
+      box-shadow: var(--shadow);
+    }
+
+    .status-bar {
+      height: 30px;
+      padding: 9px 20px 0;
+      display: flex;
+      justify-content: space-between;
+      color: var(--ink);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .status-icons { letter-spacing: 2px; }
+
+    .content {
+      height: calc(100% - 102px);
+      overflow-y: auto;
+      padding: 13px 20px 24px;
+      scrollbar-width: none;
+    }
+
+    .content.no-nav {
+      height: calc(100% - 30px);
+    }
+
+    .content::-webkit-scrollbar { display: none; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-btn, .back-button {
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .menu-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: var(--ink);
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+    }
+
+    .brand { font-size: 21px; font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
+    .brand i { color: var(--accent); font-style: normal; }
+
+    .avatar, .icon-box {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+
+    .eyebrow { color: var(--muted); font-size: 11px; font-weight: 500; }
+
+    h2 {
+      margin: 4px 0 16px;
+      font-size: 23px;
+      line-height: 1.25;
+      letter-spacing: -.03em;
+    }
+
+    h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+    /* Hero Banner */
+    .hero-card {
+      padding: 18px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+      color: white;
+    }
+
+    .hero-card .row, .item-row, .profile-row, .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-card small { color: #DBEAFE; font-size: 11px; line-height: 1.5; display: block; margin: 6px 0 14px; }
+
+    .primary-button {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .primary-button.cobalt {
+      background: var(--primary);
+    }
+
+    .secondary-button {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .section-title { margin: 20px 0 12px; }
+    .section-title a { color: var(--primary); font-size: 11px; font-weight: 600; text-decoration: none; }
+
+    /* Service Categories (Plumber & Electrician) */
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .category-card {
+      padding: 16px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      text-align: left;
+    }
+
+    .category-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    .category-icon.plumber { background: var(--plumber-bg); color: var(--plumber-text); }
+    .category-icon.electrician { background: var(--elec-bg); color: var(--elec-text); }
+
+    .category-card strong { display: block; font-size: 14px; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .category-card span { color: var(--muted); font-size: 11px; }
+
+    /* Provider Cards */
+    .card-list { display: grid; gap: 12px; }
+
+    .service-card {
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .item-row { justify-content: flex-start; }
+    .item-copy { flex: 1; min-width: 0; }
+    .item-copy strong { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
+    .item-copy small { color: var(--muted); font-size: 11px; display: block; margin-top: 2px; }
+
+    .provider-thumb {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      object-fit: cover;
+      object-position: center top;
+      background: var(--primary-soft);
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .badge.plumber { background: var(--plumber-bg); color: var(--plumber-text); }
+    .badge.electrician { background: var(--elec-bg); color: var(--elec-text); }
+    .badge.accepted { background: var(--success-bg); color: var(--success-text); }
+    .badge.pending { background: #FEF3C7; color: #B45309; }
+
+    /* Enlarged Rectangular Box for Provider Photo */
+    .enlarged-photo-box {
+      width: 100%;
+      height: 195px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #E2E8F0;
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .enlarged-photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 15%;
+      display: block;
+    }
+
+    .photo-overlay-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--primary);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.10);
+    }
+
+    /* Cell Number Lock / Unlock Box */
+    .phone-box {
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 1px dashed #CBD5E1;
+      background: #F1F5F9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px 0;
+    }
+
+    .phone-box.unlocked {
+      border: 1px solid #86EFAC;
+      background: var(--success-bg);
+    }
+
+    .phone-box small { display: block; font-size: 10px; color: var(--muted); }
+    .phone-box.unlocked small { color: var(--success-text); }
+    .phone-box strong { font-size: 13px; color: var(--ink); letter-spacing: .02em; }
+    .phone-box.unlocked strong { color: #14532D; }
+
+    /* Form Card & Upload Box */
+    .form-card {
+      display: grid;
+      gap: 13px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+    }
+
+    label.field {
+      display: grid;
+      gap: 5px;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    label.field input, label.field select, label.field textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 400;
+      outline: none;
+    }
+
+    label.field textarea {
+      min-height: 64px;
+      resize: none;
+      line-height: 1.45;
+    }
+
+    /* Plumber / Electrician Trade Selector */
+    .trade-selector {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .trade-option {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .trade-option.selected-plumber {
+      border-color: var(--primary);
+      background: var(--plumber-bg);
+      color: var(--plumber-text);
+      font-weight: 700;
+    }
+
+    .trade-option.selected-electrician {
+      border-color: var(--accent);
+      background: var(--elec-bg);
+      color: var(--elec-text);
+      font-weight: 700;
+    }
+
+    .photo-upload-box {
+      border: 1.5px dashed #93C5FD;
+      background: var(--primary-soft);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .photo-upload-preview {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      object-fit: cover;
+      object-position: center top;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.15);
+      flex-shrink: 0;
+    }
+
+    .photo-upload-box strong { display: block; font-size: 12px; color: var(--primary); }
+    .photo-upload-box span { font-size: 10px; color: var(--muted); }
+
+    /* Clean Navigation Drawer — ONLY Switch App Mode */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 30px 0 0 0;
+      background: rgba(15, 23, 42, 0.48);
+      display: flex;
+    }
+
+    .drawer-panel {
+      width: 266px;
+      height: 100%;
+      background: var(--surface);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      box-shadow: 12px 0 32px rgba(15, 23, 42, 0.18);
+    }
+
+    .drawer-header {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .role-switcher-card {
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .role-switcher-card small {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .role-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 12px;
+      border-radius: 14px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      border: 1px solid transparent;
+    }
+
+    .role-option:last-child { margin-bottom: 0; }
+
+    .role-option.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+    }
+
+    .role-option.inactive {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--ink);
+    }
+
+    /* Bottom Navigation — Crisp SVG Icons + Clear Typography */
+    .bottom-nav {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      left: 14px;
+      height: 68px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 10px 28px rgba(30, 41, 59, .10);
+    }
+
+    .bottom-nav.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 0;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .01em;
+      cursor: pointer;
+    }
+
+    .nav-item svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-item.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .nav-item.active svg {
+      stroke-width: 2.3;
+    }
+
+    /* Search & Chips */
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      min-height: 46px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      margin-bottom: 14px;
+    }
+
+    .search-box input {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      min-height: auto;
+      font-size: 12px;
+      width: 100%;
+      outline: none;
+    }
+
+    .chips { display: flex; gap: 8px; margin-bottom: 16px; }
+
+    .chip {
+      padding: 8px 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .chip.active { border-color: var(--primary); background: var(--primary); color: white; }
+
+    /* Requirement & Address Pills on Provider Requests */
+    .req-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid #DBEAFE;
+      font-size: 11px;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .req-box span {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 2px;
+    }
+
+    .address-pill {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .address-pill span {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .action-pair {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* Profile Styling */
+    .profile-hero { text-align: center; }
+
+    .profile-photo-circle {
+      width: 86px;
+      height: 86px;
+      margin: 4px auto 12px;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 3px solid var(--primary-soft);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.14);
+    }
+
+    .profile-photo-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    .profile-hero h2 { margin-bottom: 4px; }
+    .profile-hero p { margin: 0; color: var(--muted); font-size: 11px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .stat {
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .stat strong { display: block; font-size: 20px; font-family: 'Plus Jakarta Sans', sans-serif; color: var(--primary); }
+    .stat span { color: var(--muted); font-size: 10px; }
+
+    .profile-list {
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+
+    .profile-row { min-height: 52px; padding: 0 15px; font-size: 12px; }
+    .profile-row + .profile-row { border-top: 1px solid var(--border); }
+
+    .review-item {
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .review-item .top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .review-item p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .design-notes {
+      max-width: 752px;
+      margin: 0 auto 44px;
+      padding: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .design-notes strong { color: var(--ink); }
+
+
+    /* ==================== DESIGN SYSTEM REFERENCE BOARD ==================== */
+    .ds-board {
+      max-width: 752px;
+      margin: 12px auto 40px;
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 14px 40px rgba(30, 41, 59, .06);
+    }
+
+    .ds-board-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ds-board-header h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ds-board-header span {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .ds-top-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.95fr;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .ds-col-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* Stack Swatches (Primary, Secondary, Tertiary, Surface) */
+    .ds-stack-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .ds-stack-swatch {
+      padding: 12px 14px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .ds-stack-swatch small {
+      display: block;
+      font-size: 9px;
+      font-weight: 500;
+      opacity: .85;
+      margin-top: 2px;
+    }
+
+    .ds-stack-swatch code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    /* Typography Specimen Column */
+    .ds-type-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .ds-type-card {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ds-type-meta strong {
+      display: block;
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    .ds-type-meta span {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .ds-aa {
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    /* Component Tokens Column */
+    .ds-comp-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .ds-comp-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .ds-comp-card > small {
+      align-self: flex-start;
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Full Color Token Matrix */
+    .ds-palette-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ds-swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .ds-token {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .ds-token-color {
+      height: 44px;
+      width: 100%;
+    }
+
+    .ds-token-info {
+      padding: 7px 9px;
+    }
+
+    .ds-token-info strong {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .ds-token-info code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 790px) {
+      .ds-board { margin-left: 16px; margin-right: 16px; }
+      .ds-top-grid { grid-template-columns: 1fr; }
+      .ds-swatch-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 790px) {
+      .screen-grid { grid-template-columns: minmax(0, 360px); }
+      .review-header { margin-top: 24px; }
+      .design-notes { margin-right: 16px; margin-left: 16px; }
+    }
+
+    @media (max-width: 390px) {
+      .screen-grid { grid-template-columns: 1fr; padding: 0 10px 30px; }
+      .phone { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="review-header">
+    <span>Semester 5 · Mobile App Development Lab</span>
+    <h1>GharFix — Unified Single-App UI Design</h1>
+    <p>Complete 9-screen Flutter UI blueprint built with <strong>Plus Jakarta Sans</strong> &amp; <strong>Inter</strong> and the <strong>Royal Cobalt (#2563EB) &amp; Tangerine (#F97316)</strong> palette. Features a clean <strong>Navigation Drawer</strong> dedicated strictly to switching between <strong>Customer Mode</strong> and <strong>Service Provider Mode</strong>, role-specific registration with Plumber/Electrician trade selection, and crisp portrait photography across all profile screens.</p>
+  </header>
+
+  <!-- ==================== DESIGN SYSTEM & TOKENS REFERENCE ==================== -->
+  <div class="section-divider">
+    <h2>Design System — Typography, Color Palette &amp; Components</h2>
+    <span>Reference Guide</span>
+  </div>
+
+  <section class="ds-board" aria-label="GharFix Design System Reference">
+    <div class="ds-board-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="brand" style="font-size:18px;">Ghar<i>Fix</i></div>
+        <span style="color:var(--border);">|</span>
+        <h3>Design System</h3>
+      </div>
+      <span>Royal Cobalt &amp; Tangerine · Plus Jakarta Sans &amp; Inter</span>
+    </div>
+
+    <!-- Top 3-Column Overview: Core Roles | Typography Aa | Core Components -->
+    <div class="ds-top-grid">
+      <!-- Column 1: Core Color Roles -->
+      <div>
+        <div class="ds-col-label">Core Brand Roles</div>
+        <div class="ds-stack-list">
+          <div class="ds-stack-swatch" style="background:#2563EB;color:#FFFFFF;">
+            <div>Primary<small>Royal Cobalt</small></div>
+            <code>#2563EB</code>
+          </div>
+          <div class="ds-stack-swatch" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #DBEAFE;">
+            <div>Primary Container<small>Soft Cobalt Tint</small></div>
+            <code>#EFF6FF</code>
+          </div>
+          <div class="ds-stack-swatch" style="background:#F97316;color:#FFFFFF;">
+            <div>Secondary / CTA<small>Energetic Tangerine</small></div>
+            <code>#F97316</code>
+          </div>
+          <div class="ds-stack-swatch" style="background:#F8FAFC;color:#1E293B;border:1px solid #E2E8F0;">
+            <div>Surface / Canvas<small>Crisp Off-White</small></div>
+            <code>#F8FAFC</code>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 2: Typography Scale (Aa Specimens) -->
+      <div>
+        <div class="ds-col-label">Typography Scale</div>
+        <div class="ds-type-list">
+          <div class="ds-type-card">
+            <div class="ds-type-meta">
+              <strong>Display / Headings</strong>
+              <span>Plus Jakarta Sans · Bold 700 · 23px</span>
+            </div>
+            <div class="ds-aa" style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:28px;">Aa</div>
+          </div>
+          <div class="ds-type-card">
+            <div class="ds-type-meta">
+              <strong>Subheadings &amp; CTAs</strong>
+              <span>Plus Jakarta Sans · SemiBold 600 · 15px</span>
+            </div>
+            <div class="ds-aa" style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:23px;">Aa</div>
+          </div>
+          <div class="ds-type-card">
+            <div class="ds-type-meta">
+              <strong>Body &amp; Addresses</strong>
+              <span>Inter · Regular 400 · 12px</span>
+            </div>
+            <div class="ds-aa" style="font-family:'Inter',sans-serif;font-weight:400;font-size:20px;">Aa</div>
+          </div>
+          <div class="ds-type-card">
+            <div class="ds-type-meta">
+              <strong>Labels &amp; Badges</strong>
+              <span>Inter · Medium 500 · 10–11px</span>
+            </div>
+            <div class="ds-aa" style="font-family:'Inter',sans-serif;font-weight:500;font-size:17px;">Aa</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 3: Component Specimens -->
+      <div>
+        <div class="ds-col-label">UI Components</div>
+        <div class="ds-comp-list">
+          <div class="ds-comp-card">
+            <small>Primary Button</small>
+            <span style="display:inline-flex;align-items:center;justify-content:center;width:100%;height:34px;border-radius:10px;background:#F97316;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:700;">Accept Request</span>
+          </div>
+          <div class="ds-comp-card">
+            <small>Service Card</small>
+            <div style="width:100%;padding:7px 9px;border-radius:10px;background:#FFFFFF;border:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:600;">
+              <span>Kamran Khan</span>
+              <span class="badge plumber" style="font-size:9px;padding:2px 6px;">Plumber</span>
+            </div>
+          </div>
+          <div class="ds-comp-card">
+            <small>Filter Chip &amp; Status</small>
+            <div style="display:flex;gap:6px;">
+              <span style="padding:4px 9px;border-radius:8px;background:#2563EB;color:#fff;font-size:10px;font-weight:600;">All (32)</span>
+              <span class="badge accepted" style="font-size:9px;">Unlocked</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Full Color Swatch Matrix -->
+    <div class="ds-palette-title">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+      Complete Color Token Reference
+    </div>
+    <div class="ds-swatch-grid">
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#2563EB;"></div>
+        <div class="ds-token-info"><strong>Primary Cobalt</strong><code>#2563EB</code></div>
+      </div>
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#1D4ED8;"></div>
+        <div class="ds-token-info"><strong>Cobalt Deep</strong><code>#1D4ED8</code></div>
+      </div>
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#DBEAFE;"></div>
+        <div class="ds-token-info"><strong>Plumber Tint</strong><code>#DBEAFE</code></div>
+      </div>
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#EFF6FF;"></div>
+        <div class="ds-token-info"><strong>Primary Soft</strong><code>#EFF6FF</code></div>
+      </div>
+
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#F97316;"></div>
+        <div class="ds-token-info"><strong>Tangerine CTA</strong><code>#F97316</code></div>
+      </div>
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#FFEDD5;"></div>
+        <div class="ds-token-info"><strong>Electrician Tint</strong><code>#FFEDD5</code></div>
+      </div>
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#DCFCE7;"></div>
+        <div class="ds-token-info"><strong>Accepted / Unlock</strong><code>#DCFCE7</code></div>
+      </div>
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#FEF3C7;"></div>
+        <div class="ds-token-info"><strong>Pending / Locked</strong><code>#FEF3C7</code></div>
+      </div>
+
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#1E293B;"></div>
+        <div class="ds-token-info"><strong>Primary Ink</strong><code>#1E293B</code></div>
+      </div>
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#64748B;"></div>
+        <div class="ds-token-info"><strong>Muted Slate</strong><code>#64748B</code></div>
+      </div>
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#E2E8F0;"></div>
+        <div class="ds-token-info"><strong>Outline Border</strong><code>#E2E8F0</code></div>
+      </div>
+      <div class="ds-token">
+        <div class="ds-token-color" style="background:#F8FAFC;border-bottom:1px solid #E2E8F0;"></div>
+        <div class="ds-token-info"><strong>Screen Background</strong><code>#F8FAFC</code></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PART 1: UNIFIED APP DRAWER & REGISTRATION ==================== -->
+  <div class="section-divider">
+    <h2>Part 1 — App Drawer &amp; Role Registration</h2>
+    <span>3 Screens</span>
+  </div>
+
+  <main class="screen-grid">
+
+    <!-- SCREEN 01: NAVIGATION DRAWER (ONLY SWITCH APP MODE) -->
+    <section data-screen="app-drawer">
+      <div class="screen-label"><strong>01 Navigation Drawer</strong><span>Switch App Mode Only</span></div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><span class="status-icons">● ◒ ▰</span></div>
+
+        <!-- Dimmed Background Home Content -->
+        <div class="content" style="opacity:0.45;pointer-events:none;">
+          <div class="topbar">
+            <div class="topbar-left">
+              <div class="menu-btn"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></svg></div>
+              <div class="brand">Ghar<i>Fix</i></div>
+            </div>
+            <div class="avatar">
+              <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" alt="Ahmed Bilal">
+            </div>
+          </div>
+          <div class="eyebrow">Hayatabad Phase 1, Peshawar</div>
+          <h2>Need a trusted pro today?</h2>
+          <div class="hero-card">
+            <h3>Verified Home Repairs</h3>
+            <small>Book skilled plumbers &amp; electricians.</small>
+          </div>
+        </div>
+
+        <!-- Clean Open Drawer Overlay — Only Switch App Mode -->
+        <div class="drawer-backdrop">
+          <div class="drawer-panel">
+            <div class="drawer-header">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="brand">Ghar<i>Fix</i></div>
+                <span style="color:var(--muted);display:grid;place-items:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>
+              </div>
+              <div class="drawer-user">
+                <div class="avatar">
+                  <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" alt="Ahmed Bilal">
+                </div>
+                <div>
+                  <strong style="display:block;font-size:13px;">Ahmed Bilal</strong>
+                  <span style="font-size:10px;color:var(--muted);">+92 315-9042188</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="role-switcher-card">
+              <small>Switch App Mode</small>
+              <div class="role-option active">
+                <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg> Customer Mode</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Active</span>
+              </div>
+              <div class="role-option inactive">
+                <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Service Provider Mode</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 02: USER / CUSTOMER REGISTRATION -->
+    <section data-screen="user-registration">
+      <div class="screen-label"><strong>02 User Registration</strong><span>Cell Number &amp; Address</span></div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><span class="status-icons">● ◒ ▰</span></div>
+        <div class="content no-nav">
+          <div class="topbar">
+            <div class="topbar-left">
+              <button class="back-button" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
+              <h3>Customer Sign Up</h3>
+            </div>
+            <span class="badge plumber">Customer</span>
+          </div>
+
+          <div class="eyebrow">Step 1 of 1 · Quick Setup</div>
+          <h2>Create User Account</h2>
+
+          <form class="form-card">
+            <label class="field">
+              Full Name
+              <input type="text" value="Ahmed Bilal" aria-label="Full Name">
+            </label>
+
+            <label class="field">
+              Cell Number
+              <input type="tel" value="+92 315-9042188" aria-label="User Cell Number">
+            </label>
+
+            <label class="field">
+              Complete Home Address
+              <textarea aria-label="User Home Address">House #14, Street 6, Sector E-2, Phase 1, Hayatabad, Peshawar</textarea>
+            </label>
+
+            <button type="button" class="primary-button" style="margin-top:4px;">Complete Customer Registration</button>
+          </form>
+
+          <p style="color:var(--muted);font-size:11px;line-height:1.6;margin-top:14px;">
+            Your address is shared only with the plumber or electrician when you send a booking request.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 03: SERVICE PROVIDER REGISTRATION -->
+    <section data-screen="provider-registration">
+      <div class="screen-label"><strong>03 Provider Registration</strong><span>Trade Choice, CNIC, Email, Number &amp; Photo</span></div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><span class="status-icons">● ◒ ▰</span></div>
+        <div class="content no-nav">
+          <div class="topbar">
+            <div class="topbar-left">
+              <button class="back-button" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
+              <h3>Provider Registration</h3>
+            </div>
+            <span class="badge electrician">Pro</span>
+          </div>
+
+          <div class="eyebrow">Verification Required</div>
+          <h2>Join as a Specialist</h2>
+
+          <form class="form-card">
+            <!-- Photo Upload Box -->
+            <div class="photo-upload-box">
+              <img class="photo-upload-preview" src="https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=200&q=80" alt="Kamran Khan">
+              <div>
+                <strong>Upload Profile Photo</strong>
+                <span>Clear portrait shown in rectangular card</span>
+              </div>
+            </div>
+
+            <!-- Choose Trade: Plumber or Electrician -->
+            <label class="field">
+              Select Your Service Category
+              <div class="trade-selector">
+                <div class="trade-option selected-plumber"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Plumber</div>
+                <div class="trade-option"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Electrician</div>
+              </div>
+            </label>
+
+            <label class="field">
+              Full Name
+              <input type="text" value="Kamran Khan" aria-label="Provider Full Name">
+            </label>
+
+            <label class="field">
+              CNIC Number
+              <input type="text" value="17301-4829104-7" aria-label="CNIC Number">
+            </label>
+
+            <label class="field">
+              Email Address
+              <input type="email" value="kamran.plumber@gmail.com" aria-label="Email Address">
+            </label>
+
+            <label class="field">
+              Cell Number
+              <input type="tel" value="+92 300-9148273" aria-label="Provider Cell Number">
+            </label>
+
+            <label class="field">
+              Shop / Residential Address
+              <textarea aria-label="Provider Address">Shop #4, Karkhano Market Road, Phase 3 Chowk, Hayatabad, Peshawar</textarea>
+            </label>
+
+            <button type="button" class="primary-button cobalt">Submit Provider Profile</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== PART 2: CUSTOMER SIDE SCREENS ==================== -->
+  <div class="section-divider">
+    <h2>Part 2 — Customer Mode Screens</h2>
+    <span>4 Screens</span>
+  </div>
+
+  <main class="screen-grid">
+
+    <!-- SCREEN 04: USER HOME -->
+    <section data-screen="user-home">
+      <div class="screen-label"><strong>04 User Home</strong><span>Plumbers &amp; Electricians</span></div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><span class="status-icons">● ◒ ▰</span></div>
+        <div class="content">
+          <div class="topbar">
+            <div class="topbar-left">
+              <button class="menu-btn" aria-label="Open Drawer">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></svg>
+              </button>
+              <div class="brand">Ghar<i>Fix</i></div>
+            </div>
+            <div class="avatar">
+              <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" alt="Ahmed Bilal">
+            </div>
+          </div>
+          <div class="eyebrow">Hayatabad Phase 1, Peshawar</div>
+          <h2>Need a trusted pro today?</h2>
+
+          <div class="hero-card">
+            <div class="row">
+              <h3>Verified Home Repairs</h3>
+              <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">Customer Mode</span>
+            </div>
+            <small>Select a plumber or electrician. Cell numbers unlock automatically once the provider accepts your booking.</small>
+            <button class="primary-button">Explore Providers</button>
+          </div>
+
+          <div class="section-title">
+            <h3>Select Service</h3>
+            <a href="#user-search">Browse all</a>
+          </div>
+          <div class="category-grid">
+            <div class="category-card">
+              <div class="category-icon plumber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+              <strong>Plumbers</strong>
+              <span>18 available nearby</span>
+            </div>
+            <div class="category-card">
+              <div class="category-icon electrician"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+              <strong>Electricians</strong>
+              <span>14 available nearby</span>
+            </div>
+          </div>
+
+          <div class="section-title">
+            <h3>Top Rated Near You</h3>
+            <a href="#user-detail">View details</a>
+          </div>
+          <div class="card-list">
+            <div class="service-card item-row">
+              <img class="provider-thumb" src="https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=200&q=80" alt="Kamran Khan">
+              <div class="item-copy">
+                <strong>Kamran Khan</strong>
+                <small> 4.9 (84 reviews)</small>
+              </div>
+              <span class="badge plumber">Plumber</span>
+            </div>
+            <div class="service-card item-row">
+              <img class="provider-thumb" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80" alt="Tariq Mahmood">
+              <div class="item-copy">
+                <strong>Tariq Mahmood</strong>
+                <small> 4.8 (62 reviews)</small>
+              </div>
+              <span class="badge electrician">Electrician</span>
+            </div>
+          </div>
+        </div>
+        <nav class="bottom-nav">
+          <button class="nav-item active">
+            <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+            <span>Home</span>
+          </button>
+          <button class="nav-item">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>Search</span>
+          </button>
+          <button class="nav-item">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+            <span>Profile</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- SCREEN 05: USER SEARCH -->
+    <section data-screen="user-search" id="user-search">
+      <div class="screen-label"><strong>05 User Search</strong><span>Search Plumbers &amp; Electricians</span></div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><span class="status-icons">● ◒ ▰</span></div>
+        <div class="content">
+          <div class="topbar">
+            <div class="topbar-left">
+              <button class="menu-btn" aria-label="Open Drawer">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></svg>
+              </button>
+              <div>
+                <div class="eyebrow">Find specialists</div>
+                <h2 style="margin:2px 0 0;font-size:21px;">Search</h2>
+              </div>
+            </div>
+          </div>
+
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="text" value="Kitchen sink leak or UPS wiring" aria-label="Search service provider">
+          </div>
+
+          <div class="chips">
+            <button class="chip active">All (32)</button>
+            <button class="chip">Plumbers</button>
+            <button class="chip">Electricians</button>
+          </div>
+
+          <div class="card-list">
+            <div class="service-card">
+              <div class="item-row">
+                <img class="provider-thumb" src="https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=200&q=80" alt="Kamran Khan">
+                <div class="item-copy">
+                  <strong>Kamran Khan</strong>
+                  <small> 4.9 (84 reviews) · 6 yrs exp</small>
+                </div>
+                <span class="badge plumber">Plumber</span>
+              </div>
+              <div style="margin-top:10px;display:flex;gap:8px;">
+                <button class="secondary-button">View Details</button>
+                <button class="primary-button" style="min-height:44px;">Request Book</button>
+              </div>
+            </div>
+
+            <div class="service-card">
+              <div class="item-row">
+                <img class="provider-thumb" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80" alt="Tariq Mahmood">
+                <div class="item-copy">
+                  <strong>Tariq Mahmood</strong>
+                  <small> 4.8 (62 reviews) · 8 yrs exp</small>
+                </div>
+                <span class="badge electrician">Electrician</span>
+              </div>
+              <div style="margin-top:10px;display:flex;gap:8px;">
+                <button class="secondary-button">View Details</button>
+                <button class="primary-button" style="min-height:44px;">Request Book</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <nav class="bottom-nav">
+          <button class="nav-item">
+            <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+            <span>Home</span>
+          </button>
+          <button class="nav-item active">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>Search</span>
+          </button>
+          <button class="nav-item">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+            <span>Profile</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- SCREEN 06: PROVIDER DETAILS & BOOKING (USER VIEW) -->
+    <section data-screen="user-detail" id="user-detail">
+      <div class="screen-label"><strong>06 Provider Details</strong><span>Enlarged Rectangular Photo &amp; Cell Unlock</span></div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><span class="status-icons">● ◒ ▰</span></div>
+        <div class="content no-nav">
+          <div class="topbar">
+            <div class="topbar-left">
+              <button class="back-button" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
+              <h3>Provider Profile</h3>
+            </div>
+            <span class="badge plumber">Plumber</span>
+          </div>
+
+          <!-- Enlarged Rectangular Box with Exact Portrait -->
+          <div class="enlarged-photo-box">
+            <img src="https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=600&q=85" alt="Kamran Khan">
+            <div class="photo-overlay-badge"> 4.9 (84 Reviews)</div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <h2 style="margin:0;font-size:21px;">Kamran Khan</h2>
+              <div class="eyebrow">Senior Sanitary &amp; Pipe Specialist</div>
+            </div>
+
+          </div>
+
+          <!-- Conditional Cell Number Logic -->
+          <div class="phone-box">
+            <div>
+              <small style="display:inline-flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Cell Number Hidden Until Accepted</small>
+              <strong>+92 300-XXXXXXX</strong>
+            </div>
+            <span class="badge pending">Locked</span>
+          </div>
+
+          <button class="primary-button" style="margin-bottom:14px;">Book Provider to Unlock Number</button>
+
+          <!-- Unlocked State Example -->
+          <div class="phone-box unlocked" style="margin-top:0;margin-bottom:14px;">
+            <div>
+              <small style="display:inline-flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Visible After Provider Accepts Request</small>
+              <strong>+92 300-9148273</strong>
+            </div>
+            <span class="badge accepted">Unlocked</span>
+          </div>
+
+          <div class="section-title" style="margin-top:6px;">
+            <h3>Customer Reviews (84)</h3>
+            <a href="#">See all</a>
+          </div>
+          <div class="card-list">
+            <div class="review-item">
+              <div class="top"><span>Usman Tariq</span><span style="display:inline-flex;gap:2px;align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span></div>
+              <p>Fixed our kitchen sink leak within 30 minutes. Very polite and clean work.</p>
+            </div>
+            <div class="review-item">
+              <div class="top"><span>Ayesha Siddiqui</span><span style="display:inline-flex;gap:2px;align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span></div>
+              <p>Arrived right on time after accepting the booking request.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 07: USER PROFILE -->
+    <section data-screen="user-profile">
+      <div class="screen-label"><strong>07 User Profile</strong><span>Account, Photo &amp; Booking Status</span></div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><span class="status-icons">● ◒ ▰</span></div>
+        <div class="content">
+          <div class="topbar">
+            <div class="topbar-left">
+              <button class="menu-btn" aria-label="Open Drawer">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></svg>
+              </button>
+              <div class="brand">Ghar<i>Fix</i></div>
+            </div>
+            <button class="back-button" aria-label="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+          </div>
+
+          <div class="profile-hero">
+            <div class="profile-photo-circle">
+              <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=85" alt="Ahmed Bilal">
+            </div>
+            <h2>Ahmed Bilal</h2>
+            <p>+92 315-9042188 · Peshawar</p>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><strong>06</strong><span>Completed bookings</span></div>
+            <div class="stat"><strong>01</strong><span>Accepted request</span></div>
+          </div>
+
+          <div class="section-title" style="margin-top:6px;">
+            <h3>Active Booking</h3>
+          </div>
+          <div class="service-card" style="margin-bottom:14px;">
+            <div class="item-row">
+              <img class="provider-thumb" src="https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=200&q=80" alt="Kamran Khan">
+              <div class="item-copy">
+                <strong>Kamran Khan (Plumber)</strong>
+                <small>Cell: +92 300-9148273</small>
+              </div>
+              <span class="badge accepted">Accepted</span>
+            </div>
+          </div>
+
+          <div class="profile-list">
+            <div class="profile-row"><span>Saved Address</span><span style="color:var(--muted);">House 14, Sector E-2 ›</span></div>
+            <div class="profile-row"><span>Booking History</span><span>›</span></div>
+          </div>
+        </div>
+        <nav class="bottom-nav">
+          <button class="nav-item">
+            <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+            <span>Home</span>
+          </button>
+          <button class="nav-item">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>Search</span>
+          </button>
+          <button class="nav-item active">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+            <span>Profile</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== PART 3: SERVICE PROVIDER MODE SCREENS ==================== -->
+  <div class="section-divider">
+    <h2>Part 3 — Service Provider Mode Screens</h2>
+    <span>2 Screens</span>
+  </div>
+
+  <main class="screen-grid">
+
+    <!-- SCREEN 08: PROVIDER HOME / REQUESTS SCREEN -->
+    <section data-screen="provider-requests">
+      <div class="screen-label"><strong>08 Provider Requests (Home)</strong><span>Requirement, Address &amp; Accept</span></div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><span class="status-icons">● ◒ ▰</span></div>
+        <div class="content">
+          <div class="topbar">
+            <div class="topbar-left">
+              <button class="menu-btn" aria-label="Open Drawer">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></svg>
+              </button>
+              <div class="brand">Ghar<i>Fix</i> <span style="font-size:11px;color:var(--primary);font-weight:700;">PRO</span></div>
+            </div>
+            <span class="badge accepted" style="align-items:center;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;"></span>Online</span>
+          </div>
+
+          <div class="eyebrow">Service Provider Mode · Kamran Khan</div>
+          <h2>Client Requests</h2>
+
+          <div class="chips">
+            <button class="chip active">Pending (2)</button>
+            <button class="chip">Accepted (1)</button>
+          </div>
+
+          <div class="card-list">
+            <!-- Request Card 1 -->
+            <div class="service-card">
+              <div class="item-row">
+                <div class="avatar">
+                  <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" alt="Ahmed Bilal">
+                </div>
+                <div class="item-copy">
+                  <strong>Ahmed Bilal</strong>
+                  <small>5 mins ago · Plumbing Request</small>
+                </div>
+                <span class="badge pending">New</span>
+              </div>
+
+              <div class="req-box">
+                <span style="display:flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Client Requirement</span>
+                Kitchen sink main drain pipe is leaking badly and water valve needs replacement.
+              </div>
+
+              <div class="address-pill">
+                <span style="display:flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Client Address</span>
+                House #14, Street 6, Sector E-2, Phase 1, Hayatabad, Peshawar
+              </div>
+
+              <div class="action-pair">
+                <button class="secondary-button">Decline</button>
+                <button class="primary-button" style="min-height:44px;">Accept Request</button>
+              </div>
+            </div>
+
+            <!-- Request Card 2 -->
+            <div class="service-card">
+              <div class="item-row">
+                <div class="avatar" style="background:var(--accent-soft);color:var(--accent);">SN</div>
+                <div class="item-copy">
+                  <strong>Salman Nisar</strong>
+                  <small>18 mins ago · Plumbing Request</small>
+                </div>
+                <span class="badge pending">New</span>
+              </div>
+
+              <div class="req-box">
+                <span style="display:flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Client Requirement</span>
+                Bathroom water motor pressure switch not working; needs urgent inspection.
+              </div>
+
+              <div class="address-pill">
+                <span style="display:flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Client Address</span>
+                Flat 302, Al-Haram Heights, University Road, Peshawar
+              </div>
+
+              <div class="action-pair">
+                <button class="secondary-button">Decline</button>
+                <button class="primary-button" style="min-height:44px;">Accept Request</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <nav class="bottom-nav two-col">
+          <button class="nav-item active">
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10h8M8 14h5"/></svg>
+            <span>Requests</span>
+          </button>
+          <button class="nav-item">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+            <span>Profile</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- SCREEN 09: PROVIDER PROFILE SCREEN -->
+    <section data-screen="provider-profile">
+      <div class="screen-label"><strong>09 Provider Profile</strong><span>Trade Switcher, Photo, Cell &amp; Reviews</span></div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><span class="status-icons">● ◒ ▰</span></div>
+        <div class="content">
+          <div class="topbar">
+            <div class="topbar-left">
+              <button class="menu-btn" aria-label="Open Drawer">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></svg>
+              </button>
+              <h3>Provider Profile</h3>
+            </div>
+            <button class="back-button" aria-label="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+          </div>
+
+          <!-- Enlarged Rectangular Box with Exact Portrait -->
+          <div class="enlarged-photo-box" style="height:175px;">
+            <img src="https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=600&q=85" alt="Kamran Khan">
+            <div class="photo-overlay-badge">Verified Plumber</div>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <h2 style="margin:0;font-size:21px;">Kamran Khan</h2>
+            <p style="margin:4px 0 0;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> +92 300-9148273 · Peshawar</p>
+          </div>
+
+          <!-- Choose Service Category: Plumber or Electrician -->
+          <div style="margin-bottom:14px;">
+            <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;">Active Service Role</div>
+            <div class="trade-selector">
+              <div class="trade-option selected-plumber"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Plumber <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <div class="trade-option"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Electrician</div>
+            </div>
+          </div>
+
+          <div class="stats" style="margin:14px 0;">
+            <div class="stat"><strong>4.9 </strong><span>84 Total Reviews</span></div>
+            <div class="stat"><strong>112</strong><span>Jobs Completed</span></div>
+          </div>
+
+          <div class="section-title" style="margin-top:14px;">
+            <h3>Customer Reviews</h3>
+          </div>
+          <div class="card-list">
+            <div class="review-item">
+              <div class="top"><span>Usman Tariq</span><span style="display:inline-flex;gap:2px;align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span></div>
+              <p>Fixed our kitchen sink leak within 30 minutes. Very polite and clean work.</p>
+            </div>
+            <div class="review-item">
+              <div class="top"><span>Ayesha Siddiqui</span><span style="display:inline-flex;gap:2px;align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span></div>
+              <p>Arrived right on time after accepting the booking request.</p>
+            </div>
+          </div>
+        </div>
+        <nav class="bottom-nav two-col">
+          <button class="nav-item">
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10h8M8 14h5"/></svg>
+            <span>Requests</span>
+          </button>
+          <button class="nav-item active">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+            <span>Profile</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+  </main>
+
+  <aside class="design-notes">
+    <strong>Updated GharFix Design Highlights:</strong> The <strong>Navigation Drawer (Screen 01)</strong> now contains exclusively the <strong>Switch App Mode</strong> selector (<em>Customer Mode</em> vs. <em>Service Provider Mode</em>) with no extra clutter. Both the <strong>Provider Registration (Screen 03)</strong> and <strong>Provider Profile (Screen 09)</strong> include a clear two-option selector to choose between <strong>Plumber</strong> and <strong>Electrician</strong>, and all profile cards use sharp, consistent portrait photography with proper top-aligned framing.
+  </aside>
+
+</body>
+</html>
