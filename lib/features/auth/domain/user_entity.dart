@@ -1,0 +1,95 @@
+import '../../customer/domain/booking_entity.dart';
+
+enum AppMode { customer, provider }
+
+enum ServiceCategory { plumber, electrician }
+
+extension ServiceCategoryX on ServiceCategory {
+  String get label =>
+      this == ServiceCategory.plumber ? 'Plumber' : 'Electrician';
+
+  String get pluralLabel =>
+      this == ServiceCategory.plumber ? 'Plumbers' : 'Electricians';
+
+  String get requestLabel => this == ServiceCategory.plumber
+      ? 'Plumbing Request'
+      : 'Electrical Request';
+}
+
+/// Simple, unified UserEntity representing either a Customer or a Service Provider.
+/// Intentionally has NO CNIC field per project requirements.
+class UserEntity {
+  final String id;
+  String fullName;
+  String email;
+  String phone;
+  String address;
+  String city;
+  String photoUrl;
+  String? localPhotoPath;
+  AppMode role;
+
+  // Provider-specific fields
+  ServiceCategory category;
+  String specialty;
+  double rating;
+  int reviewCount;
+  int yearsExperience;
+  int jobsCompleted;
+  bool isOnline;
+  final List<ReviewEntity> reviews;
+
+  // Customer-specific fields
+  int completedBookings;
+
+  UserEntity({
+    required this.id,
+    required this.fullName,
+    required this.email,
+    required this.phone,
+    required this.address,
+    required this.city,
+    required this.photoUrl,
+    this.localPhotoPath,
+    required this.role,
+    this.category = ServiceCategory.plumber,
+    this.specialty = '',
+    this.rating = 4.9,
+    this.reviewCount = 0,
+    this.yearsExperience = 3,
+    this.jobsCompleted = 0,
+    this.isOnline = true,
+    this.reviews = const [],
+    this.completedBookings = 0,
+  });
+
+  String get maskedPhone {
+    if (phone.length >= 8) {
+      final dashIndex = phone.indexOf('-');
+      if (dashIndex != -1) {
+        return '${phone.substring(0, dashIndex + 1)}XXXXXXX';
+      }
+      return '${phone.substring(0, 7)}-XXXXXXX';
+    }
+    return '+92 300-XXXXXXX';
+  }
+
+  String get shortAddress {
+    final parts = address.split(',');
+    if (parts.length >= 3) {
+      return '${parts[0].trim()}, ${parts[2].trim()}';
+    }
+    return address;
+  }
+
+  String get initials {
+    final parts = fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .take(2)
+        .toList();
+    if (parts.isEmpty) return 'GF';
+    return parts.map((p) => p[0].toUpperCase()).join();
+  }
+}

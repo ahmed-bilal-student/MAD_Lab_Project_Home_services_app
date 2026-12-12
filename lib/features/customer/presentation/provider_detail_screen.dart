@@ -1,0 +1,517 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../app/app_state.dart';
+import '../../../core/extensions/responsive_extension.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_drawer.dart';
+import '../../auth/domain/user_entity.dart';
+import '../domain/booking_entity.dart';
+
+/// Opens the safe booking modal bottom sheet as its own StatefulWidget.
+Future<String?> showBookingRequestSheet({
+  required BuildContext context,
+  required UserEntity provider,
+}) {
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+    ),
+    builder: (_) => _BookingRequestSheet(provider: provider),
+  );
+}
+
+/// Provider Details & Booking Screen.
+class ProviderDetailScreen extends StatelessWidget {
+  final String providerId;
+
+  const ProviderDetailScreen({super.key, required this.providerId});
+
+  Future<void> _handleBookProvider(
+    BuildContext context,
+    UserEntity provider,
+  ) async {
+    final requirement = await showBookingRequestSheet(
+      context: context,
+      provider: provider,
+    );
+    if (requirement == null || !context.mounted) return;
+
+    context.read<AppState>().createBookingRequest(
+      provider: provider,
+      requirement: requirement,
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Booking request sent to ${provider.fullName}. Switch to Service Provider Mode to accept & unlock the cell number.',
+          style: AppTheme.body(size: 12, color: Colors.white),
+        ),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+    final provider =
+        appState.getProviderById(providerId) ?? appState.currentProvider;
+    final booking = appState.getCustomerBookingForProvider(provider.id);
+    final isUnlocked = appState.isProviderUnlockedForCustomer(provider.id);
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      resizeToAvoidBottomInset: true,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, bottomInset + 28.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top Bar
+              Row(
+                children: [
+                  SquareIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back',
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                  10.wt,
+                  Expanded(
+                    child: Text(
+                      'Provider Profile',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.heading(
+                        size: 16,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  8.wt,
+                  CategoryBadge(category: provider.category),
+                ],
+              ),
+              18.ht,
+
+              // Enlarged Rectangular Photo Box (200.h, 20.r corners)
+              Container(
+                width: double.infinity,
+                height: 200.h,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(20.r),
+                  border: Border.all(color: AppColors.border),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ProviderBannerImage(
+                      localPhotoPath: provider.localPhotoPath,
+                      photoUrl: provider.photoUrl,
+                    ),
+                    Positioned(
+                      top: 12.h,
+                      right: 12.w,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.w,
+                          vertical: 5.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.95),
+                          borderRadius: BorderRadius.circular(10.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.10),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.star_rounded,
+                              size: 14.sp,
+                              color: AppColors.starAmber,
+                            ),
+                            4.wt,
+                            Text(
+                              '${provider.rating} (${provider.reviewCount} Reviews)',
+                              style: AppTheme.body(
+                                size: 10.5,
+                                weight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              14.ht,
+
+              // Provider Name & Specialty (No prices anywhere)
+              Text(
+                provider.fullName,
+                style: AppTheme.heading(size: 21),
+              ),
+              2.ht,
+              Text(
+                provider.specialty,
+                style: AppTheme.body(
+                  size: 11.5,
+                  weight: FontWeight.w500,
+                  color: AppColors.muted,
+                ),
+              ),
+              14.ht,
+
+              // Conditional Cell Number Privacy Card
+              if (isUnlocked)
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.w,
+                    vertical: 13.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.acceptedBg,
+                    borderRadius: BorderRadius.circular(14.r),
+                    border: Border.all(color: AppColors.acceptedBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.check_rounded,
+                                  size: 14.sp,
+                                  color: AppColors.acceptedText,
+                                ),
+                                5.wt,
+                                Expanded(
+                                  child: Text(
+                                    'Visible After Provider Accepts Request',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTheme.body(
+                                      size: 10.5,
+                                      weight: FontWeight.w500,
+                                      color: AppColors.acceptedText,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            4.ht,
+                            Text(
+                              provider.phone,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.body(
+                                size: 14,
+                                weight: FontWeight.w700,
+                                color: AppColors.acceptedDarkText,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      8.wt,
+                      const StatusBadge(
+                        label: 'Unlocked',
+                        bgColor: Colors.white,
+                        textColor: AppColors.acceptedText,
+                      ),
+                    ],
+                  ),
+                )
+              else ...[
+                DashedBorderBox(
+                  borderColor: AppColors.lockedBorder,
+                  backgroundColor: AppColors.lockedBg,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 14.sp,
+                                  color: AppColors.muted,
+                                ),
+                                5.wt,
+                                Expanded(
+                                  child: Text(
+                                    'Cell Number Hidden Until Accepted',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTheme.body(
+                                      size: 10.5,
+                                      weight: FontWeight.w500,
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            4.ht,
+                            Text(
+                              provider.maskedPhone,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.body(
+                                size: 14,
+                                weight: FontWeight.w700,
+                                color: AppColors.ink,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      8.wt,
+                      const StatusBadge(
+                        label: 'Locked',
+                        bgColor: AppColors.pendingBg,
+                        textColor: AppColors.pendingText,
+                      ),
+                    ],
+                  ),
+                ),
+                12.ht,
+                PrimaryButton(
+                  label: booking != null
+                      ? 'Send New Booking Request'
+                      : 'Book Provider to Unlock Number',
+                  onPressed: () => _handleBookProvider(context, provider),
+                ),
+                if (booking != null && booking.status == BookingStatus.pending)
+                  Padding(
+                    padding: EdgeInsets.only(top: 10.h),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 10.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(color: AppColors.plumberBg),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 16.sp,
+                            color: AppColors.primary,
+                          ),
+                          8.wt,
+                          Expanded(
+                            child: Text(
+                              'Request pending approval. Switch to Service Provider Mode in the drawer to accept it live.',
+                              style: AppTheme.body(
+                                size: 11,
+                                color: AppColors.cobaltDeep,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+
+              // Customer Reviews Section
+              20.ht,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Customer Reviews (${provider.reviewCount})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          AppTheme.heading(size: 15.5, weight: FontWeight.w600),
+                    ),
+                  ),
+                  8.wt,
+                  Text(
+                    'See all',
+                    style: AppTheme.body(
+                      size: 11.5,
+                      weight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+              12.ht,
+              ...provider.reviews.map(
+                (review) => Padding(
+                  padding: EdgeInsets.only(bottom: 10.h),
+                  child: ReviewCard(review: review),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dedicated StatefulWidget for the booking bottom sheet.
+/// Owns its TextEditingController in initState/dispose so Navigator.pop never
+/// triggers a '_dependents.isEmpty' assertion crash.
+class _BookingRequestSheet extends StatefulWidget {
+  final UserEntity provider;
+
+  const _BookingRequestSheet({required this.provider});
+
+  @override
+  State<_BookingRequestSheet> createState() => _BookingRequestSheetState();
+}
+
+class _BookingRequestSheetState extends State<_BookingRequestSheet> {
+  late final TextEditingController _controller;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = _controller.text.trim();
+    if (text.isEmpty) {
+      setState(() => _errorText = 'Please describe your issue first.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).pop(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = widget.provider;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, bottomInset + 24.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40.w,
+                height: 4.h,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            16.ht,
+            Row(
+              children: [
+                ProfileAvatar(
+                  photoUrl: provider.photoUrl,
+                  localPhotoPath: provider.localPhotoPath,
+                  initials: provider.initials,
+                  size: 44,
+                  radius: 14,
+                  showBorder: true,
+                ),
+                12.wt,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Book ${provider.fullName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.heading(size: 17),
+                      ),
+                      2.ht,
+                      Text(
+                        'Describe your issue to send a request',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.body(size: 11.5, color: AppColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                8.wt,
+                CategoryBadge(category: provider.category),
+              ],
+            ),
+            16.ht,
+            Text(
+              'Problem Requirement',
+              style: AppTheme.body(
+                size: 11.5,
+                weight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+            6.ht,
+            TextField(
+              controller: _controller,
+              maxLines: 3,
+              onChanged: (_) {
+                if (_errorText != null) {
+                  setState(() => _errorText = null);
+                }
+              },
+              decoration: InputDecoration(
+                hintText: provider.category == ServiceCategory.plumber
+                    ? 'e.g., Kitchen sink drain pipe is leaking and needs a new valve.'
+                    : 'e.g., UPS wiring issue and main circuit breaker keeps tripping.',
+                errorText: _errorText,
+              ),
+            ),
+            14.ht,
+            PrimaryButton(
+              label: 'Send Booking Request',
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
