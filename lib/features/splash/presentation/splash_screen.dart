@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../app/app_state.dart';
 import '../../../app/gharfix_app.dart';
 import '../../../core/extensions/responsive_extension.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
 import '../../auth/presentation/login_screen.dart';
+import '../../onboarding/presentation/onboarding_screen.dart';
 import '../data/splash_repository.dart';
 import '../domain/team_member_entity.dart';
 
@@ -27,13 +30,35 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _checkSessionAndNavigate() async {
-    final hasToken = await _splashRepository.checkInitialSession();
+    await _splashRepository.waitSplashDuration();
     if (!mounted) return;
 
+    final hasSeenOnboarding = await _splashRepository.hasSeenOnboarding();
+    if (!mounted) return;
+
+    if (!hasSeenOnboarding) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const OnboardingScreen()),
+      );
+      return;
+    }
+
+    final session = await _splashRepository.getValidSession();
+    if (!mounted) return;
+
+    if (session != null) {
+      final appState = context.read<AppState>();
+      appState.restoreSession(session);
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => MainShell(initialMode: appState.activeMode),
+        ),
+      );
+      return;
+    }
+
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => hasToken ? const MainShell() : const LoginScreen(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
     );
   }
 

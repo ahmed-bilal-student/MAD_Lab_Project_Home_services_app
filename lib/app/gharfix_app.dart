@@ -72,11 +72,13 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _handleLogout() async {
-    await context.read<AppState>().logout();
+    final appState = context.read<AppState>();
+    final currentMode = appState.activeMode;
+    await appState.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
-        builder: (_) => LoginScreen(initialMode: widget.initialMode),
+        builder: (_) => LoginScreen(initialMode: currentMode),
       ),
       (route) => false,
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/services/session_service.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/domain/user_entity.dart';
 import '../features/customer/data/customer_repository.dart';
@@ -117,6 +118,55 @@ class AppState extends ChangeNotifier {
 
   // --- Auth Actions ---
 
+  Future<void> _persistActiveSession() async {
+    final user = activeUser;
+    await SessionService.saveSession(
+      email: _loggedInEmail ?? user.email,
+      role: _activeMode == AppMode.provider ? 'provider' : 'customer',
+      name: user.fullName,
+      phone: user.phone,
+      address: user.address,
+      photoPath: user.localPhotoPath,
+    );
+  }
+
+  void restoreSession(SessionData session) {
+    final restoredMode = session.role == 'provider'
+        ? AppMode.provider
+        : AppMode.customer;
+    _activeMode = restoredMode;
+    _isLoggedIn = true;
+    _loggedInEmail = session.email;
+
+    if (restoredMode == AppMode.customer) {
+      updateCustomerProfile(
+        fullName: session.name.isNotEmpty
+            ? session.name
+            : _currentCustomer.fullName,
+        email: session.email,
+        phone: session.phone.isNotEmpty
+            ? session.phone
+            : _currentCustomer.phone,
+        address: session.address.isNotEmpty
+            ? session.address
+            : _currentCustomer.address,
+        localPhotoPath: session.photoPath,
+      );
+    } else {
+      final provider = currentProvider;
+      updateProviderProfile(
+        category: provider.category,
+        fullName: session.name.isNotEmpty ? session.name : provider.fullName,
+        email: session.email,
+        phone: session.phone.isNotEmpty ? session.phone : provider.phone,
+        address: session.address.isNotEmpty
+            ? session.address
+            : provider.address,
+        localPhotoPath: session.photoPath,
+      );
+    }
+  }
+
   Future<String?> login({
     required String email,
     required String password,
@@ -128,9 +178,12 @@ class AppState extends ChangeNotifier {
     );
     if (error != null) return error;
 
+    final trimmedEmail = email.trim();
     _isLoggedIn = true;
-    _loggedInEmail = email.trim();
+    _loggedInEmail = trimmedEmail;
     _activeMode = targetMode;
+    activeUser.email = trimmedEmail;
+    await _persistActiveSession();
     notifyListeners();
     return null;
   }
@@ -162,6 +215,7 @@ class AppState extends ChangeNotifier {
     _isLoggedIn = true;
     _loggedInEmail = email.trim();
     _activeMode = AppMode.customer;
+    await _persistActiveSession();
     notifyListeners();
     return null;
   }
@@ -195,6 +249,7 @@ class AppState extends ChangeNotifier {
     _isLoggedIn = true;
     _loggedInEmail = email.trim();
     _activeMode = AppMode.provider;
+    await _persistActiveSession();
     notifyListeners();
     return null;
   }

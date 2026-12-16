@@ -28,14 +28,10 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
-    final error = await validateGmailCredentials(
+    return validateGmailCredentials(
       email: email,
       password: password,
     );
-    if (error != null) return error;
-
-    await SessionService.saveToken('dummy_token_${email.trim()}');
-    return null;
   }
 
   Future<String?> signUp({
@@ -54,11 +50,10 @@ class AuthRepository {
     if (phone.trim().isEmpty) return 'Please enter your cell number.';
     if (address.trim().isEmpty) return 'Please enter your address.';
 
-    await SessionService.saveToken('dummy_token_${email.trim()}');
     return null;
   }
 
   Future<void> logout() async {
-    await SessionService.clearToken();
+    await SessionService.clearSession();
   }
 }

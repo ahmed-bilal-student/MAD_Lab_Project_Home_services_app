@@ -15,19 +15,23 @@ import '../theme/app_theme.dart';
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
-  void _handleModeTap(
+  Future<void> _handleModeTap(
     BuildContext context, {
     required AppMode currentMode,
     required AppMode targetMode,
-  }) {
-    Navigator.of(context).pop();
+  }) async {
+    final navigator = Navigator.of(context);
+    final appState = context.read<AppState>();
+    navigator.pop();
     if (currentMode == targetMode) return;
+
+    await appState.logout();
 
     final targetLabel = targetMode == AppMode.provider
         ? 'Service Provider Mode'
         : 'Customer Mode';
 
-    Navigator.of(context).pushAndRemoveUntil(
+    navigator.pushAndRemoveUntil(
       MaterialPageRoute<void>(
         builder: (_) => LoginScreen(
           initialMode: targetMode,
