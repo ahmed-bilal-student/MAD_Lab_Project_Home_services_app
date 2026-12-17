@@ -7,6 +7,7 @@ import '../../../app/gharfix_app.dart';
 import '../../../core/extensions/responsive_extension.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
+import '../data/auth_repository.dart';
 import '../domain/user_entity.dart';
 
 /// Customer Registration / Edit Profile Screen with gallery profile photo picker.
@@ -29,6 +30,7 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
   late final TextEditingController _phoneController;
   late final TextEditingController _addressController;
   String? _pickedPhotoPath;
+  bool _obscurePassword = true;
 
   @override
   void initState() {
@@ -305,14 +307,36 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
                         5.ht,
                         TextFormField(
                           controller: _passwordController,
-                          obscureText: true,
+                          obscureText: _obscurePassword,
                           style: AppTheme.body(size: 12.5),
-                          decoration: const InputDecoration(
-                            hintText: 'Minimum 4 characters',
+                          decoration: InputDecoration(
+                            hintText: 'Enter password',
+                            helperText: AuthRepository.passwordHelperText,
+                            helperMaxLines: 2,
+                            helperStyle: AppTheme.body(
+                              size: 10.5,
+                              color: AppColors.muted,
+                            ),
+                            errorMaxLines: 2,
+                            suffixIcon: IconButton(
+                              onPressed: () {
+                                setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                );
+                              },
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                size: 18.sp,
+                                color: AppColors.muted,
+                              ),
+                            ),
                           ),
-                          validator: (v) => (v == null || v.trim().length < 4)
-                              ? 'Password must be at least 4 characters'
-                              : null,
+                          validator: (v) =>
+                              !AuthRepository.isValidPassword((v ?? '').trim())
+                                  ? AuthRepository.passwordErrorMessage
+                                  : null,
                         ),
                       ],
                       13.ht,

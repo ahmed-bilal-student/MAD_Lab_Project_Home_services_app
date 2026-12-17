@@ -6,6 +6,7 @@ import '../../../app/gharfix_app.dart';
 import '../../../core/extensions/responsive_extension.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
+import '../data/auth_repository.dart';
 import '../domain/user_entity.dart';
 import 'customer_signup_screen.dart';
 import 'provider_signup_screen.dart';
@@ -284,7 +285,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                       onSubmitted: (_) => _handleLogin(),
                       decoration: InputDecoration(
-                        hintText: 'Minimum 4 characters',
+                        hintText: 'Enter password',
+                        helperText: AuthRepository.passwordHelperText,
+                        helperMaxLines: 2,
+                        helperStyle: AppTheme.body(
+                          size: 10.5,
+                          color: AppColors.muted,
+                        ),
                         prefixIcon: Icon(
                           Icons.lock_outline_rounded,
                           size: 18.sp,

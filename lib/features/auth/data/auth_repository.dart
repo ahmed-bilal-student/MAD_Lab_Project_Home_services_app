@@ -3,6 +3,18 @@ import '../../../core/services/session_service.dart';
 /// Temporary dummy authentication repository using `@gmail.com` validation.
 /// Swap these simple async methods with Supabase Auth (`supabase_flutter`) later.
 class AuthRepository {
+  static const String passwordHelperText =
+      'Minimum 8 characters with letters and numbers';
+  static const String passwordErrorMessage =
+      'Password must be at least 8 characters and include both letters and numbers.';
+
+  static bool isValidPassword(String password) {
+    if (password.length < 8) return false;
+    final hasLetter = RegExp(r'[a-zA-Z]').hasMatch(password);
+    final hasNumber = RegExp(r'[0-9]').hasMatch(password);
+    return hasLetter && hasNumber;
+  }
+
   Future<String?> validateGmailCredentials({
     required String email,
     required String password,
@@ -17,8 +29,8 @@ class AuthRepository {
       return 'Please enter a valid @gmail.com email address.';
     }
 
-    if (password.trim().length < 4) {
-      return 'Password must be at least 4 characters.';
+    if (!isValidPassword(password.trim())) {
+      return passwordErrorMessage;
     }
 
     return null;
