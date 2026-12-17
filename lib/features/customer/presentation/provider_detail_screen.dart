@@ -24,6 +24,22 @@ Future<String?> showBookingRequestSheet({
   );
 }
 
+/// Opens the safe review modal bottom sheet for customers with an accepted booking.
+Future<({int rating, String comment})?> showWriteReviewSheet({
+  required BuildContext context,
+  required UserEntity provider,
+}) {
+  return showModalBottomSheet<({int rating, String comment})>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+    ),
+    builder: (_) => _WriteReviewSheet(provider: provider),
+  );
+}
+
 /// Provider Details & Booking Screen.
 class ProviderDetailScreen extends StatelessWidget {
   final String providerId;
@@ -52,6 +68,34 @@ class ProviderDetailScreen extends StatelessWidget {
           style: AppTheme.body(size: 12, color: Colors.white),
         ),
         backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _handleWriteReview(
+    BuildContext context,
+    UserEntity provider,
+  ) async {
+    final result = await showWriteReviewSheet(
+      context: context,
+      provider: provider,
+    );
+    if (result == null || !context.mounted) return;
+
+    context.read<AppState>().addProviderReview(
+      providerId: provider.id,
+      rating: result.rating,
+      comment: result.comment,
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Thank you! Your ${result.rating}-star review for ${provider.fullName} has been posted.',
+          style: AppTheme.body(size: 12, color: Colors.white),
+        ),
+        backgroundColor: AppColors.acceptedText,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -357,16 +401,59 @@ class ProviderDetailScreen extends StatelessWidget {
                     ),
                   ),
                   8.wt,
-                  Text(
-                    'See all',
-                    style: AppTheme.body(
-                      size: 11.5,
-                      weight: FontWeight.w600,
-                      color: AppColors.primary,
+                  if (isUnlocked)
+                    Material(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(10.r),
+                      child: InkWell(
+                        onTap: () => _handleWriteReview(context, provider),
+                        borderRadius: BorderRadius.circular(10.r),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 6.h,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.rate_review_outlined,
+                                size: 14.sp,
+                                color: AppColors.primary,
+                              ),
+                              5.wt,
+                              Text(
+                                'Write Review',
+                                style: AppTheme.body(
+                                  size: 11.5,
+                                  weight: FontWeight.w600,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    const StatusBadge(
+                      label: 'Verified only',
+                      bgColor: AppColors.lockedBg,
+                      textColor: AppColors.muted,
                     ),
-                  ),
                 ],
               ),
+              if (!isUnlocked) ...[
+                8.ht,
+                Text(
+                  'You can rate and review ${provider.fullName} once your booking request is accepted.',
+                  style: AppTheme.body(
+                    size: 11,
+                    color: AppColors.muted,
+                    height: 1.4,
+                  ),
+                ),
+              ],
               12.ht,
               ...provider.reviews.map(
                 (review) => Padding(
@@ -507,6 +594,204 @@ class _BookingRequestSheetState extends State<_BookingRequestSheet> {
             14.ht,
             PrimaryButton(
               label: 'Send Booking Request',
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Dedicated StatefulWidget for the Write a Review bottom sheet.
+/// Owns its TextEditingController in initState/dispose for safe dismissal.
+class _WriteReviewSheet extends StatefulWidget {
+  final UserEntity provider;
+
+  const _WriteReviewSheet({required this.provider});
+
+  @override
+  State<_WriteReviewSheet> createState() => _WriteReviewSheetState();
+}
+
+class _WriteReviewSheetState extends State<_WriteReviewSheet> {
+  late final TextEditingController _commentController;
+  int _selectedRating = 5;
+  String? _errorText;
+
+  static const List<String> _ratingLabels = [
+    'Poor',
+    'Fair',
+    'Good',
+    'Very Good',
+    'Excellent',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _commentController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final comment = _commentController.text.trim();
+    if (comment.isEmpty) {
+      setState(() => _errorText = 'Please write a short review comment.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).pop((rating: _selectedRating, comment: comment));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = widget.provider;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, bottomInset + 22.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40.w,
+                height: 4.h,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(99.r),
+                ),
+              ),
+            ),
+            16.ht,
+            Row(
+              children: [
+                ProfileAvatar(
+                  photoUrl: provider.photoUrl,
+                  localPhotoPath: provider.localPhotoPath,
+                  initials: provider.initials,
+                  size: 44,
+                  radius: 14,
+                  showBorder: true,
+                ),
+                12.wt,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Rate ${provider.fullName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.heading(size: 17),
+                      ),
+                      2.ht,
+                      Text(
+                        'Share your experience with other homeowners',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.body(size: 11.5, color: AppColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            18.ht,
+            Text(
+              'Your Rating',
+              style: AppTheme.body(
+                size: 11.5,
+                weight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+            8.ht,
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(5, (index) {
+                      final starValue = index + 1;
+                      final isFilled = starValue <= _selectedRating;
+                      return IconButton(
+                        onPressed: () {
+                          setState(() => _selectedRating = starValue);
+                        },
+                        padding: EdgeInsets.symmetric(horizontal: 4.w),
+                        constraints: const BoxConstraints(
+                          minWidth: 38,
+                          minHeight: 38,
+                        ),
+                        icon: Icon(
+                          isFilled
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          size: 30.sp,
+                          color: isFilled
+                              ? AppColors.starAmber
+                              : AppColors.lockedBorder,
+                        ),
+                      );
+                    }),
+                  ),
+                  2.ht,
+                  Text(
+                    '$_selectedRating / 5 · ${_ratingLabels[_selectedRating - 1]}',
+                    style: AppTheme.body(
+                      size: 11.5,
+                      weight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            14.ht,
+            Text(
+              'Review Comment',
+              style: AppTheme.body(
+                size: 11.5,
+                weight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+            6.ht,
+            TextField(
+              controller: _commentController,
+              maxLines: 3,
+              onChanged: (_) {
+                if (_errorText != null) {
+                  setState(() => _errorText = null);
+                }
+              },
+              decoration: InputDecoration(
+                hintText:
+                    'e.g., Arrived on time, fixed the issue cleanly, and was very professional.',
+                errorText: _errorText,
+              ),
+            ),
+            16.ht,
+            PrimaryButton(
+              label: 'Submit Review',
+              backgroundColor: AppColors.accent,
               onPressed: _submit,
             ),
           ],

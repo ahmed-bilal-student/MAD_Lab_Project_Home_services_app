@@ -59,9 +59,9 @@ class UserEntity {
     this.yearsExperience = 3,
     this.jobsCompleted = 0,
     this.isOnline = true,
-    this.reviews = const [],
+    List<ReviewEntity> reviews = const [],
     this.completedBookings = 0,
-  });
+  }) : reviews = List<ReviewEntity>.from(reviews);
 
   String get maskedPhone {
     if (phone.length >= 8) {

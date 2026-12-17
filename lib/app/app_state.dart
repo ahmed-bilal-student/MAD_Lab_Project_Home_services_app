@@ -298,6 +298,36 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void addProviderReview({
+    required String providerId,
+    required int rating,
+    required String comment,
+  }) {
+    final trimmed = comment.trim();
+    if (trimmed.isEmpty) return;
+
+    final provider = getProviderById(providerId);
+    if (provider == null) return;
+
+    final clampedRating = rating.clamp(1, 5);
+    final previousTotal = provider.rating * provider.reviewCount;
+    final newCount = provider.reviewCount + 1;
+    final newAverage = (previousTotal + clampedRating) / newCount;
+
+    provider.reviewCount = newCount;
+    provider.rating = double.parse(newAverage.toStringAsFixed(1));
+    provider.reviews.insert(
+      0,
+      ReviewEntity(
+        id: 'rev_${DateTime.now().millisecondsSinceEpoch}',
+        reviewerName: _currentCustomer.fullName,
+        rating: clampedRating,
+        comment: trimmed,
+      ),
+    );
+    notifyListeners();
+  }
+
   void updateCustomerPhoto(String path) {
     _currentCustomer.localPhotoPath = path;
     notifyListeners();
