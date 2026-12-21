@@ -63,6 +63,44 @@ class UserEntity {
     this.completedBookings = 0,
   }) : reviews = List<ReviewEntity>.from(reviews);
 
+  factory UserEntity.fromJson(Map<String, dynamic> json) {
+    final role = json['role'] == 'provider'
+        ? AppMode.provider
+        : AppMode.customer;
+    final rawReviews = json['reviews'];
+    final reviews = rawReviews is List
+        ? rawReviews
+              .whereType<Map>()
+              .map(
+                (review) =>
+                    ReviewEntity.fromJson(Map<String, dynamic>.from(review)),
+              )
+              .toList()
+        : <ReviewEntity>[];
+
+    return UserEntity(
+      id: json['id'] as String,
+      fullName: json['full_name'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      phone: json['phone'] as String? ?? '',
+      address: json['address'] as String? ?? '',
+      city: json['city'] as String? ?? '',
+      photoUrl: json['photo_url'] as String? ?? '',
+      role: role,
+      category: json['category'] == 'electrician'
+          ? ServiceCategory.electrician
+          : ServiceCategory.plumber,
+      specialty: json['specialty'] as String? ?? '',
+      rating: (json['rating'] as num?)?.toDouble() ?? 4.9,
+      reviewCount: json['review_count'] as int? ?? reviews.length,
+      yearsExperience: json['years_experience'] as int? ?? 3,
+      jobsCompleted: json['jobs_completed'] as int? ?? 0,
+      isOnline: json['is_online'] as bool? ?? true,
+      reviews: reviews,
+      completedBookings: json['completed_bookings'] as int? ?? 0,
+    );
+  }
+
   String get maskedPhone {
     if (phone.length >= 8) {
       final dashIndex = phone.indexOf('-');
