@@ -48,7 +48,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (session != null) {
       final appState = context.read<AppState>();
-      appState.restoreSession(session);
+      await appState.restoreSession(session);
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => MainShell(initialMode: appState.activeMode),

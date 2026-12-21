@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/services/session_service.dart';
 import '../features/auth/data/auth_repository.dart';
@@ -23,12 +26,58 @@ class AppState extends ChangeNotifier {
   late UserEntity _currentCustomer;
   late List<UserEntity> _providers;
   late List<BookingEntity> _bookings;
-  final String _activeProviderId = 'prov_1';
+  late UserEntity _fallbackProvider;
+  String _activeProviderId = 'prov_1';
 
   AppState() {
     _currentCustomer = _customerRepository.getInitialCustomer();
     _providers = _customerRepository.getInitialProviders();
+    _fallbackProvider = _providers.first;
     _bookings = _providerRepository.getInitialBookings();
+    unawaited(loadInitialData());
+  }
+
+  Future<void> loadInitialData() async {
+    try {
+      final fetchedProviders = await _customerRepository.fetchProviders();
+      if (fetchedProviders.isNotEmpty) {
+        _providers = fetchedProviders;
+      }
+
+      final userId = Supabase.instance.client.auth.currentUser?.id;
+      if (userId != null) {
+        final profile = await _customerRepository.fetchProfile(userId);
+        if (profile != null) {
+          if (profile['role'] == 'provider') {
+            _activeProviderId = userId;
+            _activeMode = AppMode.provider;
+            final liveProvider = UserEntity.fromJson(profile);
+            final existingIndex = _providers.indexWhere(
+              (provider) => provider.id == userId,
+            );
+            if (existingIndex >= 0) {
+              _providers[existingIndex] = liveProvider;
+            } else {
+              _providers.insert(0, liveProvider);
+            }
+          } else {
+            _activeMode = AppMode.customer;
+            _currentCustomer = UserEntity.fromJson(profile);
+          }
+        }
+      }
+
+      if (_activeMode == AppMode.provider) {
+        final providerId =
+            Supabase.instance.client.auth.currentUser?.id ?? _activeProviderId;
+        _bookings = await _providerRepository.fetchIncomingBookings(providerId);
+      } else if (userId != null) {
+        _bookings = await _customerRepository.fetchCustomerBookings(userId);
+      }
+      notifyListeners();
+    } catch (error) {
+      debugPrint('Supabase data loading failed: $error');
+    }
   }
 
   // --- Getters ---
@@ -41,10 +90,17 @@ class AppState extends ChangeNotifier {
   List<BookingEntity> get bookings => List.unmodifiable(_bookings);
 
   UserEntity get currentProvider {
-    return _providers.firstWhere(
-      (p) => p.id == _activeProviderId,
-      orElse: () => _providers.first,
-    );
+    if (_providers.isEmpty) return _fallbackProvider;
+
+    for (final provider in _providers) {
+      if (provider.id == _activeProviderId) return provider;
+    }
+
+    for (final provider in _providers) {
+      if (provider.role == AppMode.provider) return provider;
+    }
+
+    return _fallbackProvider;
   }
 
   UserEntity get activeUser =>
@@ -130,7 +186,7 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  void restoreSession(SessionData session) {
+  Future<void> restoreSession(SessionData session) async {
     final restoredMode = session.role == 'provider'
         ? AppMode.provider
         : AppMode.customer;
@@ -139,7 +195,7 @@ class AppState extends ChangeNotifier {
     _loggedInEmail = session.email;
 
     if (restoredMode == AppMode.customer) {
-      updateCustomerProfile(
+      await updateCustomerProfile(
         fullName: session.name.isNotEmpty
             ? session.name
             : _currentCustomer.fullName,
@@ -154,7 +210,7 @@ class AppState extends ChangeNotifier {
       );
     } else {
       final provider = currentProvider;
-      updateProviderProfile(
+      await updateProviderProfile(
         category: provider.category,
         fullName: session.name.isNotEmpty ? session.name : provider.fullName,
         email: session.email,
@@ -165,6 +221,7 @@ class AppState extends ChangeNotifier {
         localPhotoPath: session.photoPath,
       );
     }
+    await loadInitialData();
   }
 
   Future<String?> login({
@@ -172,10 +229,7 @@ class AppState extends ChangeNotifier {
     required String password,
     required AppMode targetMode,
   }) async {
-    final error = await _authRepository.login(
-      email: email,
-      password: password,
-    );
+    final error = await _authRepository.login(email: email, password: password);
     if (error != null) return error;
 
     final trimmedEmail = email.trim();
@@ -184,6 +238,7 @@ class AppState extends ChangeNotifier {
     _activeMode = targetMode;
     activeUser.email = trimmedEmail;
     await _persistActiveSession();
+    await loadInitialData();
     notifyListeners();
     return null;
   }
@@ -202,10 +257,11 @@ class AppState extends ChangeNotifier {
       password: password,
       phone: phone,
       address: address,
+      role: 'customer',
     );
     if (error != null) return error;
 
-    updateCustomerProfile(
+    await updateCustomerProfile(
       fullName: fullName,
       email: email,
       phone: phone,
@@ -216,6 +272,7 @@ class AppState extends ChangeNotifier {
     _loggedInEmail = email.trim();
     _activeMode = AppMode.customer;
     await _persistActiveSession();
+    await loadInitialData();
     notifyListeners();
     return null;
   }
@@ -235,10 +292,40 @@ class AppState extends ChangeNotifier {
       password: password,
       phone: phone,
       address: address,
+      role: 'provider',
+      category: category.name,
     );
     if (error != null) return error;
 
-    updateProviderProfile(
+    final newProviderId = Supabase.instance.client.auth.currentUser?.id;
+    if (newProviderId != null) {
+      _activeProviderId = newProviderId;
+    }
+    _activeMode = AppMode.provider;
+
+    final liveProvider = UserEntity(
+      id: newProviderId ?? _activeProviderId,
+      fullName: fullName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      city: '',
+      photoUrl: '',
+      role: AppMode.provider,
+      category: category,
+      localPhotoPath: localPhotoPath,
+    );
+    final existingIndex = _providers.indexWhere(
+      (provider) => provider.id == liveProvider.id,
+    );
+    if (existingIndex >= 0) {
+      _providers[existingIndex] = liveProvider;
+    } else {
+      _providers.insert(0, liveProvider);
+    }
+    _fallbackProvider = liveProvider;
+
+    await updateProviderProfile(
       category: category,
       fullName: fullName,
       email: email,
@@ -250,6 +337,7 @@ class AppState extends ChangeNotifier {
     _loggedInEmail = email.trim();
     _activeMode = AppMode.provider;
     await _persistActiveSession();
+    await loadInitialData();
     notifyListeners();
     return null;
   }
@@ -263,10 +351,10 @@ class AppState extends ChangeNotifier {
 
   // --- Customer & Provider Mutations ---
 
-  void createBookingRequest({
+  Future<void> createBookingRequest({
     required UserEntity provider,
     required String requirement,
-  }) {
+  }) async {
     final trimmed = requirement.trim();
     if (trimmed.isEmpty) return;
 
@@ -286,9 +374,24 @@ class AppState extends ChangeNotifier {
       ),
     );
     notifyListeners();
+
+    try {
+      final customerId =
+          Supabase.instance.client.auth.currentUser?.id ?? _currentCustomer.id;
+      await _customerRepository.createBooking(
+        customerId: customerId,
+        provider: provider,
+        requirement: trimmed,
+      );
+    } catch (error) {
+      debugPrint('Booking creation failed: $error');
+    }
   }
 
-  void updateBookingStatus(String requestId, BookingStatus status) {
+  Future<void> updateBookingStatus(
+    String requestId,
+    BookingStatus status,
+  ) async {
     for (final req in _bookings) {
       if (req.id == requestId) {
         req.status = status;
@@ -296,6 +399,12 @@ class AppState extends ChangeNotifier {
       }
     }
     notifyListeners();
+
+    try {
+      await _providerRepository.updateBookingStatus(requestId, status);
+    } catch (error) {
+      debugPrint('Booking status update failed: $error');
+    }
   }
 
   void addProviderReview({
@@ -333,13 +442,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateCustomerProfile({
+  Future<void> updateCustomerProfile({
     required String fullName,
     String? email,
     required String phone,
     required String address,
     String? localPhotoPath,
-  }) {
+  }) async {
     final oldName = _currentCustomer.fullName;
     _currentCustomer.fullName = fullName.trim();
     if (email != null && email.trim().isNotEmpty) {
@@ -371,6 +480,18 @@ class AppState extends ChangeNotifier {
         );
       }
     }
+    try {
+      await _authRepository.updateProfile(
+        fullName: _currentCustomer.fullName,
+        email: _currentCustomer.email,
+        phone: _currentCustomer.phone,
+        address: _currentCustomer.address,
+        role: 'customer',
+        category: _currentCustomer.category.name,
+      );
+    } catch (error) {
+      debugPrint('Customer profile update failed: $error');
+    }
     notifyListeners();
   }
 
@@ -379,14 +500,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateProviderProfile({
+  Future<void> updateProviderProfile({
     required ServiceCategory category,
     required String fullName,
     required String email,
     required String phone,
     required String address,
     String? localPhotoPath,
-  }) {
+  }) async {
     final provider = currentProvider;
     provider.category = category;
     provider.fullName = fullName.trim();
@@ -395,6 +516,18 @@ class AppState extends ChangeNotifier {
     provider.address = address.trim();
     if (localPhotoPath != null && localPhotoPath.isNotEmpty) {
       provider.localPhotoPath = localPhotoPath;
+    }
+    try {
+      await _authRepository.updateProfile(
+        fullName: provider.fullName,
+        email: provider.email,
+        phone: provider.phone,
+        address: provider.address,
+        role: 'provider',
+        category: provider.category.name,
+      );
+    } catch (error) {
+      debugPrint('Provider profile update failed: $error');
     }
     notifyListeners();
   }

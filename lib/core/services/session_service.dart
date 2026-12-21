@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Simple data model for a persisted login session.
 class SessionData {
@@ -79,14 +80,13 @@ class SessionService {
   }
 
   static Future<bool> isSessionValid() async {
-    final prefs = await SharedPreferences.getInstance();
-    final email = prefs.getString(_keyUserEmail);
-    final expiry = prefs.getInt(_keySessionExpiry);
-
-    if (email == null || email.isEmpty || expiry == null) {
+    final supabaseSession = Supabase.instance.client.auth.currentSession;
+    if (supabaseSession == null || supabaseSession.isExpired) {
       return false;
     }
-
+    final prefs = await SharedPreferences.getInstance();
+    final expiry = prefs.getInt(_keySessionExpiry);
+    if (expiry == null) return false;
     return DateTime.now().millisecondsSinceEpoch < expiry;
   }
 
