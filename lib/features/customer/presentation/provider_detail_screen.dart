@@ -64,7 +64,7 @@ class ProviderDetailScreen extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Booking request sent to ${provider.fullName}. Switch to Service Provider Mode to accept & unlock the cell number.',
+          'Booking request sent! Please wait for the provider to accept your request to unlock their phone number.',
           style: AppTheme.body(size: 12, color: Colors.white),
         ),
         backgroundColor: AppColors.primary,
@@ -83,11 +83,26 @@ class ProviderDetailScreen extends StatelessWidget {
     );
     if (result == null || !context.mounted) return;
 
-    context.read<AppState>().addProviderReview(
+    final error = await context.read<AppState>().addProviderReview(
       providerId: provider.id,
       rating: result.rating,
       comment: result.comment,
     );
+
+    if (!context.mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error,
+            style: AppTheme.body(size: 12, color: Colors.white),
+          ),
+          backgroundColor: AppColors.electricianText,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -145,12 +160,12 @@ class ProviderDetailScreen extends StatelessWidget {
               ),
               18.ht,
 
-              // Enlarged Rectangular Photo Box (200.h, 20.r corners)
+              // Provider Initials Hero Banner (165.h, 20.r corners)
               Container(
                 width: double.infinity,
-                height: 200.h,
+                height: 165.h,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(20.r),
                   border: Border.all(color: AppColors.border),
                 ),
@@ -159,8 +174,8 @@ class ProviderDetailScreen extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     ProviderBannerImage(
-                      localPhotoPath: provider.localPhotoPath,
-                      photoUrl: provider.photoUrl,
+                      initials: provider.initials,
+                      icon: Icons.engineering_rounded,
                     ),
                     Positioned(
                       top: 12.h,
@@ -373,7 +388,7 @@ class ProviderDetailScreen extends StatelessWidget {
                           8.wt,
                           Expanded(
                             child: Text(
-                              'Request pending approval. Switch to Service Provider Mode in the drawer to accept it live.',
+                              'Request pending approval. Please wait for the provider to accept your request to unlock their phone number.',
                               style: AppTheme.body(
                                 size: 11,
                                 color: AppColors.cobaltDeep,
@@ -534,8 +549,6 @@ class _BookingRequestSheetState extends State<_BookingRequestSheet> {
             Row(
               children: [
                 ProfileAvatar(
-                  photoUrl: provider.photoUrl,
-                  localPhotoPath: provider.localPhotoPath,
                   initials: provider.initials,
                   size: 44,
                   radius: 14,
@@ -676,8 +689,6 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
             Row(
               children: [
                 ProfileAvatar(
-                  photoUrl: provider.photoUrl,
-                  localPhotoPath: provider.localPhotoPath,
                   initials: provider.initials,
                   size: 44,
                   radius: 14,

@@ -25,8 +25,6 @@ class UserEntity {
   String phone;
   String address;
   String city;
-  String photoUrl;
-  String? localPhotoPath;
   AppMode role;
 
   // Provider-specific fields
@@ -49,8 +47,6 @@ class UserEntity {
     required this.phone,
     required this.address,
     required this.city,
-    required this.photoUrl,
-    this.localPhotoPath,
     required this.role,
     this.category = ServiceCategory.plumber,
     this.specialty = '',
@@ -63,10 +59,23 @@ class UserEntity {
     this.completedBookings = 0,
   }) : reviews = List<ReviewEntity>.from(reviews);
 
+  factory UserEntity.empty({AppMode role = AppMode.customer}) {
+    return UserEntity(
+      id: '',
+      fullName: '',
+      email: '',
+      phone: '',
+      address: '',
+      city: '',
+      role: role,
+    );
+  }
+
   factory UserEntity.fromJson(Map<String, dynamic> json) {
-    final role = json['role'] == 'provider'
-        ? AppMode.provider
-        : AppMode.customer;
+    final roleStr = (json['role']?.toString() ?? '').trim().toLowerCase();
+    final role = roleStr == 'provider' ? AppMode.provider : AppMode.customer;
+    final categoryStr =
+        (json['category']?.toString() ?? '').trim().toLowerCase();
     final rawReviews = json['reviews'];
     final reviews = rawReviews is List
         ? rawReviews
@@ -78,21 +87,31 @@ class UserEntity {
               .toList()
         : <ReviewEntity>[];
 
+    final computedRating = reviews.isNotEmpty
+        ? double.parse(
+            (reviews.fold<int>(0, (sum, r) => sum + r.rating) / reviews.length)
+                .toStringAsFixed(1),
+          )
+        : ((json['rating'] as num?)?.toDouble() ?? 5.0);
+
+    final computedReviewCount = reviews.isNotEmpty
+        ? reviews.length
+        : (json['review_count'] as int? ?? 0);
+
     return UserEntity(
-      id: json['id'] as String,
+      id: json['id']?.toString() ?? '',
       fullName: json['full_name'] as String? ?? '',
       email: json['email'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
       address: json['address'] as String? ?? '',
       city: json['city'] as String? ?? '',
-      photoUrl: json['photo_url'] as String? ?? '',
       role: role,
-      category: json['category'] == 'electrician'
+      category: categoryStr == 'electrician'
           ? ServiceCategory.electrician
           : ServiceCategory.plumber,
       specialty: json['specialty'] as String? ?? '',
-      rating: (json['rating'] as num?)?.toDouble() ?? 4.9,
-      reviewCount: json['review_count'] as int? ?? reviews.length,
+      rating: computedRating,
+      reviewCount: computedReviewCount,
       yearsExperience: json['years_experience'] as int? ?? 3,
       jobsCompleted: json['jobs_completed'] as int? ?? 0,
       isOnline: json['is_online'] as bool? ?? true,

@@ -8,7 +8,6 @@ class SessionData {
   final String name;
   final String phone;
   final String address;
-  final String? photoPath;
   final int expiryMs;
 
   const SessionData({
@@ -17,7 +16,6 @@ class SessionData {
     required this.name,
     required this.phone,
     required this.address,
-    this.photoPath,
     required this.expiryMs,
   });
 }
@@ -37,7 +35,6 @@ class SessionService {
   static const String _keyUserName = 'user_name';
   static const String _keyUserPhone = 'user_phone';
   static const String _keyUserAddress = 'user_address';
-  static const String _keyUserPhotoPath = 'user_photo_path';
   static const String _keySessionExpiry = 'session_expiry';
 
   // --- Onboarding Flag ---
@@ -60,7 +57,6 @@ class SessionService {
     required String name,
     required String phone,
     required String address,
-    String? photoPath,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final expiry = DateTime.now().add(sessionDuration).millisecondsSinceEpoch;
@@ -71,12 +67,6 @@ class SessionService {
     await prefs.setString(_keyUserPhone, phone.trim());
     await prefs.setString(_keyUserAddress, address.trim());
     await prefs.setInt(_keySessionExpiry, expiry);
-
-    if (photoPath != null && photoPath.isNotEmpty) {
-      await prefs.setString(_keyUserPhotoPath, photoPath);
-    } else {
-      await prefs.remove(_keyUserPhotoPath);
-    }
   }
 
   static Future<bool> isSessionValid() async {
@@ -111,7 +101,6 @@ class SessionService {
       name: prefs.getString(_keyUserName) ?? '',
       phone: prefs.getString(_keyUserPhone) ?? '',
       address: prefs.getString(_keyUserAddress) ?? '',
-      photoPath: prefs.getString(_keyUserPhotoPath),
       expiryMs: expiry,
     );
   }
@@ -124,7 +113,6 @@ class SessionService {
     await prefs.remove(_keyUserName);
     await prefs.remove(_keyUserPhone);
     await prefs.remove(_keyUserAddress);
-    await prefs.remove(_keyUserPhotoPath);
     await prefs.remove(_keySessionExpiry);
   }
 }

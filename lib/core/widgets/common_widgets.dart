@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../../features/auth/domain/user_entity.dart';
@@ -107,9 +105,8 @@ class SquareIconButton extends StatelessWidget {
 }
 
 class ProfileAvatar extends StatelessWidget {
-  final String? photoUrl;
-  final String? localPhotoPath;
   final String initials;
+  final IconData? icon;
   final double size;
   final double radius;
   final Color? bgColor;
@@ -118,9 +115,8 @@ class ProfileAvatar extends StatelessWidget {
 
   const ProfileAvatar({
     super.key,
-    this.photoUrl,
-    this.localPhotoPath,
     required this.initials,
+    this.icon,
     this.size = 42,
     this.radius = 14,
     this.bgColor,
@@ -128,44 +124,10 @@ class ProfileAvatar extends StatelessWidget {
     this.showBorder = false,
   });
 
-  Widget _buildFallback(Color fg) {
-    return Center(
-      child: Text(
-        initials,
-        style: AppTheme.heading(
-          size: size * 0.34,
-          weight: FontWeight.w700,
-          color: fg,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final bg = bgColor ?? AppColors.primarySoft;
     final fg = textColor ?? AppColors.primary;
-
-    Widget imageChild;
-    if (localPhotoPath != null &&
-        localPhotoPath!.isNotEmpty &&
-        File(localPhotoPath!).existsSync()) {
-      imageChild = Image.file(
-        File(localPhotoPath!),
-        fit: BoxFit.cover,
-        alignment: const Alignment(0, -0.7),
-        errorBuilder: (context, error, stackTrace) => _buildFallback(fg),
-      );
-    } else if (photoUrl != null && photoUrl!.isNotEmpty) {
-      imageChild = Image.network(
-        photoUrl!,
-        fit: BoxFit.cover,
-        alignment: const Alignment(0, -0.7),
-        errorBuilder: (context, error, stackTrace) => _buildFallback(fg),
-      );
-    } else {
-      imageChild = _buildFallback(fg);
-    }
 
     return Container(
       width: size.w,
@@ -175,51 +137,65 @@ class ProfileAvatar extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius.r),
         border: showBorder ? Border.all(color: AppColors.border) : null,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: imageChild,
+      child: Center(
+        child: icon != null
+            ? Icon(icon, size: (size * 0.48).sp, color: fg)
+            : Text(
+                initials,
+                style: AppTheme.heading(
+                  size: size * 0.34,
+                  weight: FontWeight.w700,
+                  color: fg,
+                ),
+              ),
+      ),
     );
   }
 }
 
 class ProviderBannerImage extends StatelessWidget {
-  final String? localPhotoPath;
-  final String photoUrl;
+  final String initials;
+  final IconData icon;
 
   const ProviderBannerImage({
     super.key,
-    required this.localPhotoPath,
-    required this.photoUrl,
+    required this.initials,
+    this.icon = Icons.engineering_rounded,
   });
-
-  Widget _buildFallback() {
-    return Container(
-      color: AppColors.primarySoft,
-      child: Icon(
-        Icons.person_rounded,
-        size: 64.sp,
-        color: AppColors.primary,
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
-    if (localPhotoPath != null &&
-        localPhotoPath!.isNotEmpty &&
-        File(localPhotoPath!).existsSync()) {
-      return Image.file(
-        File(localPhotoPath!),
-        fit: BoxFit.cover,
-        alignment: const Alignment(0, -0.7),
-        errorBuilder: (context, error, stackTrace) => _buildFallback(),
-      );
-    }
-
-    return Image.network(
-      photoUrl,
-      fit: BoxFit.cover,
-      alignment: const Alignment(0, -0.7),
-      errorBuilder: (context, error, stackTrace) => _buildFallback(),
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primarySoft, AppColors.plumberBg],
+        ),
+      ),
+      child: Center(
+        child: Container(
+          width: 72.w,
+          height: 72.w,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(22.r),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Center(
+            child: initials.trim().isNotEmpty
+                ? Text(
+                    initials,
+                    style: AppTheme.heading(
+                      size: 26,
+                      weight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  )
+                : Icon(icon, size: 36.sp, color: AppColors.primary),
+          ),
+        ),
+      ),
     );
   }
 }

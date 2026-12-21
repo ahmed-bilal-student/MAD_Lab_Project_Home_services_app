@@ -143,6 +143,7 @@ class _MainShellState extends State<MainShell> {
               _providerTabIndex = index;
             }
           });
+          context.read<AppState>().loadInitialData();
         },
         items: isCustomer
             ? const [

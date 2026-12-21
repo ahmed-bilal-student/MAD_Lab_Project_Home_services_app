@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/app_state.dart';
@@ -11,7 +10,7 @@ import '../data/auth_repository.dart';
 import '../domain/user_entity.dart';
 
 /// Service Provider Registration / Edit Profile Screen.
-/// Includes gallery photo picker and Plumber/Electrician toggle. NO CNIC field.
+/// Includes Plumber/Electrician toggle. NO CNIC field.
 class ProviderSignupScreen extends StatefulWidget {
   final bool isEditing;
 
@@ -23,7 +22,6 @@ class ProviderSignupScreen extends StatefulWidget {
 
 class _ProviderSignupScreenState extends State<ProviderSignupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final ImagePicker _imagePicker = ImagePicker();
 
   late ServiceCategory _selectedCategory;
   late final TextEditingController _nameController;
@@ -31,19 +29,27 @@ class _ProviderSignupScreenState extends State<ProviderSignupScreen> {
   final TextEditingController _passwordController = TextEditingController();
   late final TextEditingController _phoneController;
   late final TextEditingController _addressController;
-  String? _pickedPhotoPath;
   bool _obscurePassword = true;
 
   @override
   void initState() {
     super.initState();
     final provider = context.read<AppState>().currentProvider;
-    _selectedCategory = provider.category;
-    _pickedPhotoPath = provider.localPhotoPath;
-    _nameController = TextEditingController(text: provider.fullName);
-    _emailController = TextEditingController(text: provider.email);
-    _phoneController = TextEditingController(text: provider.phone);
-    _addressController = TextEditingController(text: provider.address);
+    _selectedCategory = widget.isEditing
+        ? provider.category
+        : ServiceCategory.plumber;
+    _nameController = TextEditingController(
+      text: widget.isEditing ? provider.fullName : '',
+    );
+    _emailController = TextEditingController(
+      text: widget.isEditing ? provider.email : '',
+    );
+    _phoneController = TextEditingController(
+      text: widget.isEditing ? provider.phone : '',
+    );
+    _addressController = TextEditingController(
+      text: widget.isEditing ? provider.address : '',
+    );
   }
 
   @override
@@ -56,29 +62,6 @@ class _ProviderSignupScreenState extends State<ProviderSignupScreen> {
     super.dispose();
   }
 
-  Future<void> _pickPhotoFromGallery() async {
-    try {
-      final XFile? file = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-      );
-      if (file == null || !mounted) return;
-      setState(() => _pickedPhotoPath = file.path);
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not open gallery. Please check photo permissions.',
-            style: AppTheme.body(size: 12, color: Colors.white),
-          ),
-          backgroundColor: AppColors.electricianText,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
@@ -86,14 +69,14 @@ class _ProviderSignupScreenState extends State<ProviderSignupScreen> {
     final appState = context.read<AppState>();
 
     if (widget.isEditing) {
-      appState.updateProviderProfile(
+      await appState.updateProviderProfile(
         category: _selectedCategory,
         fullName: _nameController.text,
         email: _emailController.text,
         phone: _phoneController.text,
         address: _addressController.text,
-        localPhotoPath: _pickedPhotoPath,
       );
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -115,7 +98,6 @@ class _ProviderSignupScreenState extends State<ProviderSignupScreen> {
       password: _passwordController.text,
       phone: _phoneController.text,
       address: _addressController.text,
-      localPhotoPath: _pickedPhotoPath,
     );
 
     if (!mounted) return;
@@ -143,7 +125,6 @@ class _ProviderSignupScreenState extends State<ProviderSignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AppState>().currentProvider;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Scaffold(
@@ -215,67 +196,6 @@ class _ProviderSignupScreenState extends State<ProviderSignupScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Dashed Profile Photo Upload Box
-                      GestureDetector(
-                        onTap: _pickPhotoFromGallery,
-                        child: DashedBorderBox(
-                          borderColor: const Color(0xFF93C5FD),
-                          backgroundColor: AppColors.primarySoft,
-                          padding: EdgeInsets.all(12.r),
-                          child: Row(
-                            children: [
-                              ProfileAvatar(
-                                photoUrl: provider.photoUrl,
-                                localPhotoPath: _pickedPhotoPath,
-                                initials: provider.initials,
-                                size: 52,
-                                radius: 12,
-                                showBorder: true,
-                              ),
-                              12.wt,
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _pickedPhotoPath != null
-                                          ? 'Change Profile Photo'
-                                          : 'Upload Profile Photo',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTheme.body(
-                                        size: 12.5,
-                                        weight: FontWeight.w700,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                    2.ht,
-                                    Text(
-                                      _pickedPhotoPath != null
-                                          ? 'Gallery photo selected — tap to replace'
-                                          : 'Tap to choose portrait from phone gallery',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTheme.body(
-                                        size: 10.5,
-                                        color: AppColors.muted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              8.wt,
-                              Icon(
-                                Icons.photo_library_outlined,
-                                size: 20.sp,
-                                color: AppColors.primary,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      14.ht,
-
                       // Service Category Toggle
                       const _FieldLabel('Select Your Service Category'),
                       6.ht,
@@ -361,9 +281,25 @@ class _ProviderSignupScreenState extends State<ProviderSignupScreen> {
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
                         style: AppTheme.body(size: 12.5),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Please enter your cell number'
-                            : null,
+                        decoration: InputDecoration(
+                          hintText: '03211112222 or +92 3211112222',
+                          helperText: AuthRepository.phoneHelperText,
+                          helperStyle: AppTheme.body(
+                            size: 10.5,
+                            color: AppColors.muted,
+                          ),
+                          errorMaxLines: 2,
+                        ),
+                        validator: (v) {
+                          final value = (v ?? '').trim();
+                          if (value.isEmpty) {
+                            return 'Please enter your cell number';
+                          }
+                          if (!AuthRepository.isValidPakistanPhone(value)) {
+                            return AuthRepository.phoneErrorMessage;
+                          }
+                          return null;
+                        },
                       ),
                       13.ht,
 

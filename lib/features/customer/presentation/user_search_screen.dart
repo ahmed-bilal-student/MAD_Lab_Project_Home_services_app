@@ -50,7 +50,7 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Booking request sent to ${provider.fullName}. Switch to Provider Mode to accept.',
+          'Booking request sent! Please wait for the provider to accept your request to unlock their phone number.',
           style: AppTheme.body(size: 12, color: Colors.white),
         ),
         backgroundColor: AppColors.primary,
@@ -67,12 +67,17 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
       query: _query,
     );
     final totalCount = appState.providers.length;
+    final plumberCount = appState.plumberCount;
+    final electricianCount = appState.electricianCount;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return SafeArea(
       bottom: false,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, bottomInset + 108.h),
+      child: RefreshIndicator(
+        onRefresh: () => context.read<AppState>().loadInitialData(),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, bottomInset + 108.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -172,7 +177,7 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
                   ),
                   8.wt,
                   _FilterChipButton(
-                    label: 'Plumbers',
+                    label: 'Plumbers ($plumberCount)',
                     isActive:
                         widget.selectedCategory == ServiceCategory.plumber,
                     onTap: () =>
@@ -180,7 +185,7 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
                   ),
                   8.wt,
                   _FilterChipButton(
-                    label: 'Electricians',
+                    label: 'Electricians ($electricianCount)',
                     isActive:
                         widget.selectedCategory == ServiceCategory.electrician,
                     onTap: () =>
@@ -238,8 +243,6 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
                         Row(
                           children: [
                             ProfileAvatar(
-                              photoUrl: provider.photoUrl,
-                              localPhotoPath: provider.localPhotoPath,
                               initials: provider.initials,
                               size: 50,
                               radius: 14,
@@ -322,6 +325,7 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
                 );
               }),
           ],
+        ),
         ),
       ),
     );

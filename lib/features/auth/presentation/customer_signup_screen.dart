@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/app_state.dart';
@@ -10,7 +9,7 @@ import '../../../core/widgets/app_drawer.dart';
 import '../data/auth_repository.dart';
 import '../domain/user_entity.dart';
 
-/// Customer Registration / Edit Profile Screen with gallery profile photo picker.
+/// Customer Registration / Edit Profile Screen.
 class CustomerSignupScreen extends StatefulWidget {
   final bool isEditing;
 
@@ -22,25 +21,30 @@ class CustomerSignupScreen extends StatefulWidget {
 
 class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final ImagePicker _imagePicker = ImagePicker();
 
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   final TextEditingController _passwordController = TextEditingController();
   late final TextEditingController _phoneController;
   late final TextEditingController _addressController;
-  String? _pickedPhotoPath;
   bool _obscurePassword = true;
 
   @override
   void initState() {
     super.initState();
     final customer = context.read<AppState>().currentCustomer;
-    _pickedPhotoPath = customer.localPhotoPath;
-    _nameController = TextEditingController(text: customer.fullName);
-    _emailController = TextEditingController(text: customer.email);
-    _phoneController = TextEditingController(text: customer.phone);
-    _addressController = TextEditingController(text: customer.address);
+    _nameController = TextEditingController(
+      text: widget.isEditing ? customer.fullName : '',
+    );
+    _emailController = TextEditingController(
+      text: widget.isEditing ? customer.email : '',
+    );
+    _phoneController = TextEditingController(
+      text: widget.isEditing ? customer.phone : '',
+    );
+    _addressController = TextEditingController(
+      text: widget.isEditing ? customer.address : '',
+    );
   }
 
   @override
@@ -53,29 +57,6 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
     super.dispose();
   }
 
-  Future<void> _pickPhotoFromGallery() async {
-    try {
-      final XFile? file = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-      );
-      if (file == null || !mounted) return;
-      setState(() => _pickedPhotoPath = file.path);
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not open gallery. Please check photo permissions.',
-            style: AppTheme.body(size: 12, color: Colors.white),
-          ),
-          backgroundColor: AppColors.electricianText,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
@@ -83,13 +64,13 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
     final appState = context.read<AppState>();
 
     if (widget.isEditing) {
-      appState.updateCustomerProfile(
+      await appState.updateCustomerProfile(
         fullName: _nameController.text,
         email: _emailController.text,
         phone: _phoneController.text,
         address: _addressController.text,
-        localPhotoPath: _pickedPhotoPath,
       );
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -110,7 +91,6 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
       password: _passwordController.text,
       phone: _phoneController.text,
       address: _addressController.text,
-      localPhotoPath: _pickedPhotoPath,
     );
 
     if (!mounted) return;
@@ -138,7 +118,6 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final customer = context.watch<AppState>().currentCustomer;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Scaffold(
@@ -212,67 +191,6 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Profile Photo Picker Box
-                      GestureDetector(
-                        onTap: _pickPhotoFromGallery,
-                        child: DashedBorderBox(
-                          borderColor: const Color(0xFF93C5FD),
-                          backgroundColor: AppColors.primarySoft,
-                          padding: EdgeInsets.all(12.r),
-                          child: Row(
-                            children: [
-                              ProfileAvatar(
-                                photoUrl: customer.photoUrl,
-                                localPhotoPath: _pickedPhotoPath,
-                                initials: customer.initials,
-                                size: 52,
-                                radius: 12,
-                                showBorder: true,
-                              ),
-                              12.wt,
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _pickedPhotoPath != null
-                                          ? 'Change Profile Photo'
-                                          : 'Upload Profile Photo',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTheme.body(
-                                        size: 12.5,
-                                        weight: FontWeight.w700,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                    2.ht,
-                                    Text(
-                                      _pickedPhotoPath != null
-                                          ? 'Gallery photo selected — tap to replace'
-                                          : 'Tap to choose portrait from phone gallery',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTheme.body(
-                                        size: 10.5,
-                                        color: AppColors.muted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              8.wt,
-                              Icon(
-                                Icons.photo_library_outlined,
-                                size: 20.sp,
-                                color: AppColors.primary,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      14.ht,
-
                       const _FieldLabel('Full Name'),
                       5.ht,
                       TextFormField(
@@ -347,9 +265,25 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
                         style: AppTheme.body(size: 12.5),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Please enter your cell number'
-                            : null,
+                        decoration: InputDecoration(
+                          hintText: '03211112222 or +92 3211112222',
+                          helperText: AuthRepository.phoneHelperText,
+                          helperStyle: AppTheme.body(
+                            size: 10.5,
+                            color: AppColors.muted,
+                          ),
+                          errorMaxLines: 2,
+                        ),
+                        validator: (v) {
+                          final value = (v ?? '').trim();
+                          if (value.isEmpty) {
+                            return 'Please enter your cell number';
+                          }
+                          if (!AuthRepository.isValidPakistanPhone(value)) {
+                            return AuthRepository.phoneErrorMessage;
+                          }
+                          return null;
+                        },
                       ),
                       13.ht,
 

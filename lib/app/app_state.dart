@@ -13,7 +13,7 @@ import '../features/provider/domain/provider_stats_entity.dart';
 
 /// Single shared ChangeNotifier state for GharFix.
 /// Keeps auth session, active role, profiles, providers, and bookings in one
-/// simple, Supabase-ready place.
+/// simple, Supabase-backed place.
 class AppState extends ChangeNotifier {
   final AuthRepository _authRepository = AuthRepository();
   final CustomerRepository _customerRepository = CustomerRepository();
@@ -21,37 +21,36 @@ class AppState extends ChangeNotifier {
 
   AppMode _activeMode = AppMode.customer;
   bool _isLoggedIn = false;
+  bool _isLoadingData = false;
   String? _loggedInEmail;
 
-  late UserEntity _currentCustomer;
-  late List<UserEntity> _providers;
-  late List<BookingEntity> _bookings;
-  late UserEntity _fallbackProvider;
-  String _activeProviderId = 'prov_1';
+  UserEntity _currentCustomer = UserEntity.empty(role: AppMode.customer);
+  List<UserEntity> _providers = [];
+  List<BookingEntity> _bookings = [];
+  UserEntity _fallbackProvider = UserEntity.empty(role: AppMode.provider);
+  String _activeProviderId = '';
 
   AppState() {
-    _currentCustomer = _customerRepository.getInitialCustomer();
-    _providers = _customerRepository.getInitialProviders();
-    _fallbackProvider = _providers.first;
-    _bookings = _providerRepository.getInitialBookings();
     unawaited(loadInitialData());
   }
 
   Future<void> loadInitialData() async {
+    _isLoadingData = true;
     try {
       final fetchedProviders = await _customerRepository.fetchProviders();
-      if (fetchedProviders.isNotEmpty) {
-        _providers = fetchedProviders;
-      }
+      _providers = fetchedProviders;
 
       final userId = Supabase.instance.client.auth.currentUser?.id;
       if (userId != null) {
         final profile = await _customerRepository.fetchProfile(userId);
         if (profile != null) {
-          if (profile['role'] == 'provider') {
+          final roleStr =
+              (profile['role']?.toString() ?? '').trim().toLowerCase();
+          if (roleStr == 'provider') {
             _activeProviderId = userId;
             _activeMode = AppMode.provider;
             final liveProvider = UserEntity.fromJson(profile);
+            _fallbackProvider = liveProvider;
             final existingIndex = _providers.indexWhere(
               (provider) => provider.id == userId,
             );
@@ -68,15 +67,40 @@ class AppState extends ChangeNotifier {
       }
 
       if (_activeMode == AppMode.provider) {
-        final providerId =
-            Supabase.instance.client.auth.currentUser?.id ?? _activeProviderId;
-        _bookings = await _providerRepository.fetchIncomingBookings(providerId);
+        final providerId = userId ?? _activeProviderId;
+        if (providerId.isNotEmpty) {
+          _bookings = await _providerRepository.fetchIncomingBookings(
+            providerId,
+          );
+        } else {
+          _bookings = [];
+        }
       } else if (userId != null) {
-        _bookings = await _customerRepository.fetchCustomerBookings(userId);
+        final fetchedBookings = await _customerRepository.fetchCustomerBookings(
+          userId,
+        );
+        // Ensure each booking has provider details even if a join returned partial data.
+        _bookings = fetchedBookings.map((booking) {
+          final matchedProvider = getProviderById(booking.providerId);
+          if (matchedProvider == null) return booking;
+          return booking.copyWith(
+            providerName: booking.providerName.isNotEmpty
+                ? booking.providerName
+                : matchedProvider.fullName,
+            providerPhone: booking.providerPhone.isNotEmpty
+                ? booking.providerPhone
+                : matchedProvider.phone,
+            category: matchedProvider.category,
+          );
+        }).toList();
+      } else {
+        _bookings = [];
       }
-      notifyListeners();
     } catch (error) {
       debugPrint('Supabase data loading failed: $error');
+    } finally {
+      _isLoadingData = false;
+      notifyListeners();
     }
   }
 
@@ -84,10 +108,17 @@ class AppState extends ChangeNotifier {
 
   AppMode get activeMode => _activeMode;
   bool get isLoggedIn => _isLoggedIn;
+  bool get isLoadingData => _isLoadingData;
   String? get loggedInEmail => _loggedInEmail;
   UserEntity get currentCustomer => _currentCustomer;
   List<UserEntity> get providers => List.unmodifiable(_providers);
   List<BookingEntity> get bookings => List.unmodifiable(_bookings);
+
+  int get plumberCount =>
+      _providers.where((p) => p.category == ServiceCategory.plumber).length;
+
+  int get electricianCount =>
+      _providers.where((p) => p.category == ServiceCategory.electrician).length;
 
   UserEntity get currentProvider {
     if (_providers.isEmpty) return _fallbackProvider;
@@ -127,39 +158,77 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  BookingEntity? getCustomerBookingForProvider(String providerId) {
-    for (final req in _bookings) {
-      if (req.providerId == providerId &&
-          req.customerName == _currentCustomer.fullName &&
-          req.status != BookingStatus.declined) {
-        return req;
-      }
-    }
-    return null;
-  }
+  String get _activeCustomerId =>
+      Supabase.instance.client.auth.currentUser?.id ?? _currentCustomer.id;
 
-  bool isProviderUnlockedForCustomer(String providerId) {
-    final req = getCustomerBookingForProvider(providerId);
-    return req != null && req.status == BookingStatus.accepted;
-  }
-
+  /// All bookings belonging to the logged-in customer (pending, accepted,
+  /// completed, declined), ordered newest first.
   List<BookingEntity> getCustomerBookings() {
-    return _bookings
+    final currentId = _activeCustomerId;
+    return _bookings.where((req) {
+      if (req.customerId.isNotEmpty && currentId.isNotEmpty) {
+        return req.customerId == currentId;
+      }
+      return _activeMode == AppMode.customer ||
+          req.customerName == _currentCustomer.fullName;
+    }).toList();
+  }
+
+  /// Active bookings shown in the Active Booking section (pending & accepted).
+  List<BookingEntity> get activeCustomerBookings {
+    return getCustomerBookings()
         .where(
           (req) =>
-              req.customerName == _currentCustomer.fullName &&
-              req.status != BookingStatus.declined,
+              req.status == BookingStatus.pending ||
+              req.status == BookingStatus.accepted,
         )
         .toList();
   }
 
-  BookingEntity? getActiveCustomerBooking() {
-    final list = getCustomerBookings();
-    if (list.isEmpty) return null;
-    for (final req in list) {
+  /// Past/processed bookings shown in the Booking History section
+  /// (accepted, completed, declined).
+  List<BookingEntity> get customerBookingHistory {
+    return getCustomerBookings()
+        .where(
+          (req) =>
+              req.status == BookingStatus.accepted ||
+              req.status == BookingStatus.completed ||
+              req.status == BookingStatus.declined,
+        )
+        .toList();
+  }
+
+  BookingEntity? getCustomerBookingForProvider(String providerId) {
+    final customerBookings = getCustomerBookings()
+        .where(
+          (req) =>
+              req.providerId == providerId &&
+              req.status != BookingStatus.declined,
+        )
+        .toList();
+    if (customerBookings.isEmpty) return null;
+    for (final req in customerBookings) {
       if (req.status == BookingStatus.accepted) return req;
     }
-    return list.first;
+    for (final req in customerBookings) {
+      if (req.status == BookingStatus.pending) return req;
+    }
+    return customerBookings.first;
+  }
+
+  bool isProviderUnlockedForCustomer(String providerId) {
+    return getCustomerBookings().any(
+      (req) =>
+          req.providerId == providerId &&
+          (req.status == BookingStatus.accepted ||
+              req.status == BookingStatus.completed),
+    );
+  }
+
+  int get completedCustomerBookingCount {
+    return getCustomerBookings()
+        .where((req) => req.status == BookingStatus.completed)
+        .length;
   }
 
   int get acceptedCustomerRequestCount {
@@ -182,7 +251,6 @@ class AppState extends ChangeNotifier {
       name: user.fullName,
       phone: user.phone,
       address: user.address,
-      photoPath: user.localPhotoPath,
     );
   }
 
@@ -193,34 +261,6 @@ class AppState extends ChangeNotifier {
     _activeMode = restoredMode;
     _isLoggedIn = true;
     _loggedInEmail = session.email;
-
-    if (restoredMode == AppMode.customer) {
-      await updateCustomerProfile(
-        fullName: session.name.isNotEmpty
-            ? session.name
-            : _currentCustomer.fullName,
-        email: session.email,
-        phone: session.phone.isNotEmpty
-            ? session.phone
-            : _currentCustomer.phone,
-        address: session.address.isNotEmpty
-            ? session.address
-            : _currentCustomer.address,
-        localPhotoPath: session.photoPath,
-      );
-    } else {
-      final provider = currentProvider;
-      await updateProviderProfile(
-        category: provider.category,
-        fullName: session.name.isNotEmpty ? session.name : provider.fullName,
-        email: session.email,
-        phone: session.phone.isNotEmpty ? session.phone : provider.phone,
-        address: session.address.isNotEmpty
-            ? session.address
-            : provider.address,
-        localPhotoPath: session.photoPath,
-      );
-    }
     await loadInitialData();
   }
 
@@ -236,9 +276,8 @@ class AppState extends ChangeNotifier {
     _isLoggedIn = true;
     _loggedInEmail = trimmedEmail;
     _activeMode = targetMode;
-    activeUser.email = trimmedEmail;
-    await _persistActiveSession();
     await loadInitialData();
+    await _persistActiveSession();
     notifyListeners();
     return null;
   }
@@ -249,7 +288,6 @@ class AppState extends ChangeNotifier {
     required String password,
     required String phone,
     required String address,
-    String? localPhotoPath,
   }) async {
     final error = await _authRepository.signUp(
       fullName: fullName,
@@ -261,12 +299,15 @@ class AppState extends ChangeNotifier {
     );
     if (error != null) return error;
 
-    await updateCustomerProfile(
-      fullName: fullName,
-      email: email,
-      phone: phone,
-      address: address,
-      localPhotoPath: localPhotoPath,
+    final userId = Supabase.instance.client.auth.currentUser?.id ?? '';
+    _currentCustomer = UserEntity(
+      id: userId,
+      fullName: fullName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      city: '',
+      role: AppMode.customer,
     );
     _isLoggedIn = true;
     _loggedInEmail = email.trim();
@@ -284,7 +325,6 @@ class AppState extends ChangeNotifier {
     required String password,
     required String phone,
     required String address,
-    String? localPhotoPath,
   }) async {
     final error = await _authRepository.signUp(
       fullName: fullName,
@@ -297,23 +337,21 @@ class AppState extends ChangeNotifier {
     );
     if (error != null) return error;
 
-    final newProviderId = Supabase.instance.client.auth.currentUser?.id;
-    if (newProviderId != null) {
+    final newProviderId = Supabase.instance.client.auth.currentUser?.id ?? '';
+    if (newProviderId.isNotEmpty) {
       _activeProviderId = newProviderId;
     }
     _activeMode = AppMode.provider;
 
     final liveProvider = UserEntity(
-      id: newProviderId ?? _activeProviderId,
+      id: newProviderId,
       fullName: fullName.trim(),
       email: email.trim(),
       phone: phone.trim(),
       address: address.trim(),
       city: '',
-      photoUrl: '',
       role: AppMode.provider,
       category: category,
-      localPhotoPath: localPhotoPath,
     );
     final existingIndex = _providers.indexWhere(
       (provider) => provider.id == liveProvider.id,
@@ -325,14 +363,6 @@ class AppState extends ChangeNotifier {
     }
     _fallbackProvider = liveProvider;
 
-    await updateProviderProfile(
-      category: category,
-      fullName: fullName,
-      email: email,
-      phone: phone,
-      address: address,
-      localPhotoPath: localPhotoPath,
-    );
     _isLoggedIn = true;
     _loggedInEmail = email.trim();
     _activeMode = AppMode.provider;
@@ -346,6 +376,7 @@ class AppState extends ChangeNotifier {
     await _authRepository.logout();
     _isLoggedIn = false;
     _loggedInEmail = null;
+    _bookings = [];
     notifyListeners();
   }
 
@@ -358,31 +389,22 @@ class AppState extends ChangeNotifier {
     final trimmed = requirement.trim();
     if (trimmed.isEmpty) return;
 
-    _bookings.removeWhere(
-      (r) =>
-          r.providerId == provider.id &&
-          r.customerName == _currentCustomer.fullName &&
-          r.status != BookingStatus.accepted,
+    final optimisticBooking = _customerRepository.buildBooking(
+      customer: _currentCustomer,
+      provider: provider,
+      requirement: trimmed,
     );
-
-    _bookings.insert(
-      0,
-      _customerRepository.buildBooking(
-        customer: _currentCustomer,
-        provider: provider,
-        requirement: trimmed,
-      ),
-    );
+    _bookings.insert(0, optimisticBooking);
     notifyListeners();
 
     try {
-      final customerId =
-          Supabase.instance.client.auth.currentUser?.id ?? _currentCustomer.id;
+      final customerId = _activeCustomerId;
       await _customerRepository.createBooking(
         customerId: customerId,
         provider: provider,
         requirement: trimmed,
       );
+      await loadInitialData();
     } catch (error) {
       debugPrint('Booking creation failed: $error');
     }
@@ -407,39 +429,44 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  void addProviderReview({
+  Future<String?> addProviderReview({
     required String providerId,
     required int rating,
     required String comment,
-  }) {
+  }) async {
     final trimmed = comment.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty) return 'Please write a review comment.';
 
     final provider = getProviderById(providerId);
-    if (provider == null) return;
+    if (provider == null) return 'Provider not found.';
 
     final clampedRating = rating.clamp(1, 5);
-    final previousTotal = provider.rating * provider.reviewCount;
-    final newCount = provider.reviewCount + 1;
-    final newAverage = (previousTotal + clampedRating) / newCount;
+    final reviewerName = _currentCustomer.fullName.trim().isNotEmpty
+        ? _currentCustomer.fullName.trim()
+        : 'Customer';
 
-    provider.reviewCount = newCount;
-    provider.rating = double.parse(newAverage.toStringAsFixed(1));
-    provider.reviews.insert(
-      0,
-      ReviewEntity(
-        id: 'rev_${DateTime.now().millisecondsSinceEpoch}',
-        reviewerName: _currentCustomer.fullName,
+    try {
+      final savedReview = await _customerRepository.addReview(
+        providerId: providerId,
+        reviewerName: reviewerName,
         rating: clampedRating,
         comment: trimmed,
-      ),
-    );
-    notifyListeners();
-  }
+      );
 
-  void updateCustomerPhoto(String path) {
-    _currentCustomer.localPhotoPath = path;
-    notifyListeners();
+      provider.reviews.insert(0, savedReview);
+      provider.reviewCount = provider.reviews.length;
+      final total = provider.reviews.fold<int>(0, (sum, r) => sum + r.rating);
+      provider.rating = double.parse(
+        (total / provider.reviews.length).toStringAsFixed(1),
+      );
+      notifyListeners();
+
+      await loadInitialData();
+      return null;
+    } catch (error) {
+      debugPrint('Review submission failed: $error');
+      return 'Could not save review. Please check Supabase permissions and try again.';
+    }
   }
 
   Future<void> updateCustomerProfile({
@@ -447,7 +474,6 @@ class AppState extends ChangeNotifier {
     String? email,
     required String phone,
     required String address,
-    String? localPhotoPath,
   }) async {
     final oldName = _currentCustomer.fullName;
     _currentCustomer.fullName = fullName.trim();
@@ -456,27 +482,15 @@ class AppState extends ChangeNotifier {
     }
     _currentCustomer.phone = phone.trim();
     _currentCustomer.address = address.trim();
-    if (localPhotoPath != null && localPhotoPath.isNotEmpty) {
-      _currentCustomer.localPhotoPath = localPhotoPath;
-    }
 
     for (var i = 0; i < _bookings.length; i++) {
       final req = _bookings[i];
       if (req.customerName == oldName) {
-        _bookings[i] = BookingEntity(
-          id: req.id,
-          providerId: req.providerId,
-          providerName: req.providerName,
-          category: req.category,
+        _bookings[i] = req.copyWith(
           customerName: _currentCustomer.fullName,
           customerPhone: _currentCustomer.phone,
           customerAddress: _currentCustomer.address,
-          customerPhotoUrl: _currentCustomer.photoUrl,
-          customerLocalPhotoPath: _currentCustomer.localPhotoPath,
           customerInitials: _currentCustomer.initials,
-          requirement: req.requirement,
-          timeAgo: req.timeAgo,
-          status: req.status,
         );
       }
     }
@@ -495,18 +509,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateProviderPhoto(String path) {
-    currentProvider.localPhotoPath = path;
-    notifyListeners();
-  }
-
   Future<void> updateProviderProfile({
     required ServiceCategory category,
     required String fullName,
     required String email,
     required String phone,
     required String address,
-    String? localPhotoPath,
   }) async {
     final provider = currentProvider;
     provider.category = category;
@@ -514,9 +522,6 @@ class AppState extends ChangeNotifier {
     provider.email = email.trim();
     provider.phone = phone.trim();
     provider.address = address.trim();
-    if (localPhotoPath != null && localPhotoPath.isNotEmpty) {
-      provider.localPhotoPath = localPhotoPath;
-    }
     try {
       await _authRepository.updateProfile(
         fullName: provider.fullName,
@@ -532,8 +537,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateProviderCategory(ServiceCategory category) {
-    currentProvider.category = category;
+  Future<void> updateProviderCategory(ServiceCategory category) async {
+    final provider = currentProvider;
+    provider.category = category;
     notifyListeners();
+    try {
+      await _authRepository.updateProfile(
+        fullName: provider.fullName,
+        email: provider.email,
+        phone: provider.phone,
+        address: provider.address,
+        role: 'provider',
+        category: provider.category.name,
+      );
+    } catch (error) {
+      debugPrint('Provider category update failed: $error');
+    }
   }
 }

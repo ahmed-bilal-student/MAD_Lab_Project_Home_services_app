@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/app_state.dart';
@@ -9,9 +8,8 @@ import '../../../core/widgets/app_drawer.dart';
 import '../../auth/domain/user_entity.dart';
 import '../../auth/presentation/provider_signup_screen.dart';
 
-/// Service Provider Profile Screen — Enlarged rectangular photo (175.h) with
-/// gallery photo update, Plumber/Electrician toggle, stats, reviews, and Logout.
-/// Strictly NO "CNIC Verified" text.
+/// Service Provider Profile Screen — Initials hero banner, Plumber/Electrician
+/// toggle, stats, reviews, and Logout. Strictly NO "CNIC Verified" text.
 class ProviderProfileScreen extends StatelessWidget {
   final VoidCallback onOpenDrawer;
   final VoidCallback onLogout;
@@ -22,40 +20,6 @@ class ProviderProfileScreen extends StatelessWidget {
     required this.onLogout,
   });
 
-  Future<void> _pickProviderPhoto(BuildContext context) async {
-    try {
-      final picker = ImagePicker();
-      final XFile? file = await picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-      );
-      if (file == null || !context.mounted) return;
-      context.read<AppState>().updateProviderPhoto(file.path);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Provider portrait updated.',
-            style: AppTheme.body(size: 12, color: Colors.white),
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not open photo gallery.',
-            style: AppTheme.body(size: 12, color: Colors.white),
-          ),
-          backgroundColor: AppColors.electricianText,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
@@ -64,8 +28,11 @@ class ProviderProfileScreen extends StatelessWidget {
 
     return SafeArea(
       bottom: false,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 108.h),
+      child: RefreshIndicator(
+        onRefresh: () => context.read<AppState>().loadInitialData(),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 108.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -106,12 +73,12 @@ class ProviderProfileScreen extends StatelessWidget {
             ),
             18.ht,
 
-            // Enlarged Rectangular Photo Box (175.h)
+            // Provider Initials Hero Banner (160.h)
             Container(
               width: double.infinity,
-              height: 175.h,
+              height: 160.h,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: AppColors.primarySoft,
                 borderRadius: BorderRadius.circular(20.r),
                 border: Border.all(color: AppColors.border),
               ),
@@ -120,8 +87,8 @@ class ProviderProfileScreen extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ProviderBannerImage(
-                    localPhotoPath: provider.localPhotoPath,
-                    photoUrl: provider.photoUrl,
+                    initials: provider.initials,
+                    icon: Icons.engineering_rounded,
                   ),
                   Positioned(
                     top: 12.h,
@@ -148,43 +115,6 @@ class ProviderProfileScreen extends StatelessWidget {
                           size: 10.5,
                           weight: FontWeight.w700,
                           color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 12.h,
-                    right: 12.w,
-                    child: Material(
-                      color: Colors.white.withValues(alpha: 0.94),
-                      borderRadius: BorderRadius.circular(10.r),
-                      child: InkWell(
-                        onTap: () => _pickProviderPhoto(context),
-                        borderRadius: BorderRadius.circular(10.r),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 10.w,
-                            vertical: 6.h,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.photo_camera_outlined,
-                                size: 14.sp,
-                                color: AppColors.ink,
-                              ),
-                              5.wt,
-                              Text(
-                                'Edit Photo',
-                                style: AppTheme.body(
-                                  size: 10.5,
-                                  weight: FontWeight.w600,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                     ),
@@ -327,16 +257,31 @@ class ProviderProfileScreen extends StatelessWidget {
             // Customer Reviews
             18.ht,
             Text(
-              'Customer Reviews',
+              'Customer Reviews (${provider.reviews.length})',
               style: AppTheme.heading(size: 15.5, weight: FontWeight.w600),
             ),
             12.ht,
-            ...provider.reviews.map(
-              (review) => Padding(
-                padding: EdgeInsets.only(bottom: 10.h),
-                child: ReviewCard(review: review),
+            if (provider.reviews.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(16.r),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16.r),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Text(
+                  'No customer reviews yet.',
+                  style: AppTheme.body(size: 12, color: AppColors.muted),
+                ),
+              )
+            else
+              ...provider.reviews.map(
+                (review) => Padding(
+                  padding: EdgeInsets.only(bottom: 10.h),
+                  child: ReviewCard(review: review),
+                ),
               ),
-            ),
 
             // Logout Option
             8.ht,
@@ -383,6 +328,7 @@ class ProviderProfileScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

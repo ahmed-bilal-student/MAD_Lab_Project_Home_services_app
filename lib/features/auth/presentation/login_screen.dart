@@ -38,11 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _selectedMode = widget.initialMode;
-    _emailController = TextEditingController(
-      text: _selectedMode == AppMode.customer
-          ? 'ahmed@gmail.com'
-          : 'kamran.plumber@gmail.com',
-    );
+    _emailController = TextEditingController();
   }
 
   @override
@@ -57,12 +53,6 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _selectedMode = mode;
       _errorMessage = null;
-      if (_emailController.text == 'ahmed@gmail.com' ||
-          _emailController.text == 'kamran.plumber@gmail.com') {
-        _emailController.text = mode == AppMode.customer
-            ? 'ahmed@gmail.com'
-            : 'kamran.plumber@gmail.com';
-      }
     });
   }
 
@@ -255,7 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         }
                       },
                       decoration: InputDecoration(
-                        hintText: 'name@gmail.com',
+                        hintText: 'name@example.com',
                         prefixIcon: Icon(
                           Icons.mail_outline_rounded,
                           size: 18.sp,

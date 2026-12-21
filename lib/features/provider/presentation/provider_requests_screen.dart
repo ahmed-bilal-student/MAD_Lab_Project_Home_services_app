@@ -172,17 +172,11 @@ class _ProviderRequestsScreenState extends State<ProviderRequestsScreen> {
                         Row(
                           children: [
                             ProfileAvatar(
-                              photoUrl: request.customerPhotoUrl,
-                              localPhotoPath: request.customerLocalPhotoPath,
                               initials: request.customerInitials,
                               size: 42,
                               radius: 14,
-                              bgColor: request.customerPhotoUrl == null
-                                  ? AppColors.accentSoft
-                                  : AppColors.primarySoft,
-                              textColor: request.customerPhotoUrl == null
-                                  ? AppColors.accent
-                                  : AppColors.primary,
+                              bgColor: AppColors.primarySoft,
+                              textColor: AppColors.primary,
                             ),
                             12.wt,
                             Expanded(

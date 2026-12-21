@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/session_service.dart';
@@ -11,6 +9,19 @@ class AuthRepository {
       'Use at least 8 characters with upper and lower case letters and a number.';
   static const String passwordErrorMessage =
       'Password must contain 8+ characters, upper/lower case letters, and a number.';
+
+  static const String phoneHelperText =
+      'Format: 03XXXXXXXXX or +92 3XXXXXXXXX';
+  static const String phoneErrorMessage =
+      'Enter a valid Pakistani cell number (e.g. 03211112222 or +92 3211112222).';
+
+  static final RegExp pakistanPhoneRegex = RegExp(
+    r'^(?:03\d{2}|\+92[\s-]?3\d{2})[\s-]?\d{7}$',
+  );
+
+  static bool isValidPakistanPhone(String phone) {
+    return pakistanPhoneRegex.hasMatch(phone.trim());
+  }
 
   static bool isValidPassword(String password) {
     if (password.length < 8) return false;
@@ -37,17 +48,6 @@ class AuthRepository {
     }
   }
 
-  Future<String?> uploadAvatar(String userId, String? localPhotoPath) async {
-    if (localPhotoPath == null || localPhotoPath.isEmpty) return '';
-    final file = File(localPhotoPath);
-    if (!file.existsSync()) return '';
-    final path = '$userId/avatar.jpg';
-    await _supabase.storage
-        .from('avatars')
-        .upload(path, file, fileOptions: const FileOptions(upsert: true));
-    return _supabase.storage.from('avatars').getPublicUrl(path);
-  }
-
   Future<String?> signUp({
     required String fullName,
     required String email,
@@ -56,7 +56,6 @@ class AuthRepository {
     required String address,
     required String role, // 'customer' or 'provider'
     String category = 'plumber',
-    String? localPhotoPath,
   }) async {
     try {
       final res = await _supabase.auth.signUp(
@@ -65,7 +64,6 @@ class AuthRepository {
       );
       final userId = res.user?.id;
       if (userId == null) return 'Could not create account.';
-      final photoUrl = await uploadAvatar(userId, localPhotoPath);
       await _supabase.from('profiles').insert({
         'id': userId,
         'full_name': fullName.trim(),
@@ -74,7 +72,6 @@ class AuthRepository {
         'address': address.trim(),
         'role': role,
         'category': category,
-        'photo_url': photoUrl ?? '',
       });
       return null;
     } on AuthException catch (e) {
